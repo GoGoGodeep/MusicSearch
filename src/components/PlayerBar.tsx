@@ -20,12 +20,8 @@ import {
   IconMute,
   IconQueue,
   IconMic,
-  IconDevices,
   IconChevronDown,
   IconNote,
-  IconMonitor,
-  IconPhone,
-  IconSpeaker,
   IconMore,
 } from './Icons'
 
@@ -115,82 +111,6 @@ export function Volume() {
   )
 }
 
-/* ── 设备切换 ─────────────────────────────────────────── */
-
-const DEVICES = [
-  { id: 'web', name: '此电脑 · 网页播放器', icon: IconMonitor, hint: '正在播放' },
-  { id: 'phone', name: 'iPhone 15 Pro', icon: IconPhone, hint: 'Echo 应用' },
-  { id: 'speaker', name: '客厅音箱', icon: IconSpeaker, hint: 'Wi-Fi 连接' },
-]
-
-export function DevicesPopover({ dark }: { dark?: boolean }) {
-  const [open, setOpen] = useState(false)
-  const [active, setActive] = useState('web')
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    window.addEventListener('pointerdown', onDown)
-    return () => window.removeEventListener('pointerdown', onDown)
-  }, [open])
-
-  return (
-    <div style={{ position: 'relative' }} ref={ref}>
-      <button
-        className={`iconbtn${active !== 'web' ? ' iconbtn--on' : ''}`}
-        onClick={() => setOpen((v) => !v)}
-        aria-label="设备切换"
-      >
-        <IconDevices size={16} />
-      </button>
-      {open ? (
-        <div
-          className="menu"
-          style={{
-            position: 'absolute',
-            bottom: 'calc(100% + 10px)',
-            right: 0,
-            left: 'auto',
-            top: 'auto',
-            ...(dark ? { background: '#282828', color: '#fff', borderColor: 'rgba(255,255,255,.1)' } : {}),
-          }}
-        >
-          <div className="menu__label" style={dark ? { color: 'rgba(255,255,255,.5)' } : undefined}>
-            连接到设备
-          </div>
-          {DEVICES.map((d) => {
-            const Icon = d.icon
-            const on = active === d.id
-            return (
-              <button
-                key={d.id}
-                className="menu__item"
-                style={on ? { color: 'var(--accent)' } : dark ? { color: '#fff' } : undefined}
-                onClick={() => {
-                  setActive(d.id)
-                  setOpen(false)
-                  toast(d.id === 'web' ? '已切换到此电脑' : `已连接到「${d.name}」（演示）`)
-                }}
-              >
-                <Icon size={16} />
-                <span style={{ flex: 1 }}>
-                  {d.name}
-                  <span style={{ display: 'block', fontSize: 'calc(10.5px * var(--fs))', color: on ? 'var(--accent)' : 'var(--text-3)' }}>
-                    {on ? '正在播放' : d.hint}
-                  </span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
 /* ── 循环按钮 ─────────────────────────────────────────── */
 
 export function RepeatButton({ size = 16 }: { size?: number }) {
@@ -234,7 +154,14 @@ export function PlayerBar() {
         <div className="playerbar__info">
           <div className="playerbar__title">{track ? toSimplified(track.t) : '未在播放'}</div>
           <div className="playerbar__artist">
-            {track ? toSimplified(track.ar) : '选择一首开始'}
+            {track ? (
+              <>
+                {toSimplified(track.ar)}
+                <span className="playerbar__tag">30 秒试听</span>
+              </>
+            ) : (
+              '选择一首开始'
+            )}
           </div>
         </div>
         {track ? (
@@ -252,7 +179,7 @@ export function PlayerBar() {
         ) : null}
       </div>
 
-      <div className="playerbar__center">
+      <div className="playerbar__center" title="空格播放 / 暂停 · ← → 快进快退 · ↑ ↓ 音量">
         <div className="playerbar__ctrls">
           <button
             className={`iconbtn${ps.shuffle ? ' iconbtn--on' : ''}`}

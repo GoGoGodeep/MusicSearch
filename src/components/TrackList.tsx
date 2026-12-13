@@ -1,11 +1,9 @@
-import type { ReactNode } from 'react'
 import type { Track } from '../lib/types'
-import type { Album, Artist } from '../lib/catalog'
-import { albumKeyOf } from '../lib/catalog'
 import { player } from '../lib/audio'
 import { usePlayer, useProfile } from '../lib/hooks'
 import { playTrack, playAll, toggleLike } from '../lib/playback'
-import { formatDuration, artwork } from '../lib/genres'
+import type { PlaySource } from '../lib/playback'
+import { formatDuration, artwork, uniqueArtwork } from '../lib/genres'
 import { toSimplified } from '../lib/simplify'
 import { href, navigate } from '../lib/router'
 import { openTrackMenu } from './Menus'
@@ -26,9 +24,11 @@ interface RowProps {
   reason?: string
   hideAlbum?: boolean
   onRemove?: () => void
+  /** 行为来源，用于区分「搜索后播放」等主动行为 */
+  src?: PlaySource
 }
 
-export function TrackRow({ track, index, queue, reason, hideAlbum, onRemove }: RowProps) {
+export function TrackRow({ track, index, queue, reason, hideAlbum, onRemove, src }: RowProps) {
   const ps = usePlayer()
   const profile = useProfile()
   const isCurrent = ps.current?.id === track.id
@@ -36,7 +36,7 @@ export function TrackRow({ track, index, queue, reason, hideAlbum, onRemove }: R
 
   const onPlay = () => {
     if (isCurrent) player.toggle()
-    else playTrack(track, queue)
+    else playTrack(track, queue, src)
   }
 
   return (
@@ -112,43 +112,10 @@ export function TrackRow({ track, index, queue, reason, hideAlbum, onRemove }: R
   )
 }
 
-/* ── 卡片 ─────────────────────────────────────────────── */
-
-export function TrackCard({
-  track,
-  queue,
-  subtitle,
-}: {
-  track: Track
-  queue: Track[]
-  subtitle?: string
-}) {
-  const ps = usePlayer()
-  const isCurrent = ps.current?.id === track.id
-  return (
-    <div className="card" onClick={() => (isCurrent ? player.toggle() : playTrack(track, queue))}>
-      <div className="card__cover">
-        <img src={artwork(track.art, 300)} alt={toSimplified(track.t)} loading="lazy" />
-        <button
-          className={`card__play${isCurrent && ps.playing ? ' card__play--on' : ''}`}
-          aria-label="播放"
-          onClick={(e) => {
-            e.stopPropagation()
-            if (isCurrent) player.toggle()
-            else playTrack(track, queue)
-          }}
-        >
-          {isCurrent && ps.playing ? <IconPause size={19} /> : <IconPlay size={19} />}
-        </button>
-      </div>
-      <div className="card__title">{toSimplified(track.t)}</div>
-      <div className="card__sub">{toSimplified(subtitle ?? track.ar)}</div>
-    </div>
-  )
-}
+/* ── 歌单封面（侧栏使用）──────────────────────────────── */
 
 export function PlaylistCover({ tracks, size }: { tracks: Track[]; size?: number }) {
-  const arts = tracks.slice(0, 4).map((t) => artwork(t.art, 150))
+  const arts = uniqueArtwork(tracks, 150, 4)
   if (arts.length >= 4) {
     return (
       <div className="side__plcover" style={size ? { width: size, height: size } : undefined}>
@@ -208,38 +175,5 @@ export function PlaylistCard({
       <div className="card__title">{toSimplified(name)}</div>
       <div className="card__sub">{toSimplified(sub)}</div>
     </div>
-  )
-}
-
-/* ── 区块 ─────────────────────────────────────────────── */
-
-export function Shelf({
-  title,
-  desc,
-  more,
-  onMore,
-  children,
-}: {
-  title: string
-  desc?: string
-  more?: string
-  onMore?: () => void
-  children: ReactNode
-}) {
-  return (
-    <section className="section">
-      <div className="section__head">
-        <div>
-          <h3 className="section__title">{toSimplified(title)}</h3>
-          {desc ? <p className="section__desc">{toSimplified(desc)}</p> : null}
-        </div>
-        {more ? (
-          <button className="section__more" onClick={onMore}>
-            {toSimplified(more)}
-          </button>
-        ) : null}
-      </div>
-      <div className="shelf">{children}</div>
-    </section>
   )
 }

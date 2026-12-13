@@ -15,7 +15,12 @@ export interface Playlist {
   tracks: Track[]
   createdAt: number
   updatedAt: number
+  /** Apple Music 导入：只作为推荐偏好来源，不提供整单播放 */
+  imported?: boolean
 }
+
+/** 界面标识版本：2 起为浅色 + 玫红主色，用于一次性迁移旧配色 */
+const UI_VERSION = 2
 
 export interface Settings {
   theme: 'dark' | 'light' | 'system'
@@ -28,6 +33,10 @@ export interface Settings {
   displayName: string
   /** 头像 dataURL，空字符串表示使用首字母占位 */
   avatar: string
+  /** 侧栏折叠为图标栏（桌面端） */
+  rail: boolean
+  /** 配色方案版本，升级时用于迁移一次 */
+  uiVersion?: number
 }
 
 export interface UserState {
@@ -36,6 +45,8 @@ export interface UserState {
   followed: string[]
   downloads: number[]
   history: string[]
+  /** 已屏蔽的艺人：推荐链路会整体跳过其作品 */
+  blockedArtists: string[]
   settings: Settings
   /** 本机 Apple Music（音乐 App）链接信息 */
   amLink?: { at: number; playlists: number; tracks: number } | null
@@ -43,8 +54,8 @@ export interface UserState {
 
 export function defaultSettings(): Settings {
   return {
-    theme: 'dark',
-    accent: 'green',
+    theme: 'light',
+    accent: 'magenta',
     quality: 'auto',
     autoplay: true,
     normalize: true,
@@ -52,6 +63,8 @@ export function defaultSettings(): Settings {
     dynamicBg: true,
     displayName: 'Echo 乐迷',
     avatar: '',
+    rail: false,
+    uiVersion: UI_VERSION,
   }
 }
 
@@ -62,25 +75,38 @@ function defaultState(): UserState {
     followed: [],
     downloads: [],
     history: [],
+    blockedArtists: [],
     settings: defaultSettings(),
   }
 }
 
 function sanitize(parsed: any): UserState {
   if (!parsed || typeof parsed !== 'object') return defaultState()
+  const base = defaultState()
   return {
-    ...defaultState(),
+    ...base,
     ...parsed,
-    settings: { ...defaultSettings(), ...(parsed.settings || {}) },
+    settings: { ...base.settings, ...(parsed.settings || {}) },
     playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
+    blockedArtists: Array.isArray(parsed.blockedArtists) ? parsed.blockedArtists : [],
   }
 }
+
+/** load 时是否执行了配色迁移，构造器据此立即落盘，避免每次启动都覆盖用户选择 */
+let migratedUi = false
 
 function load(): UserState {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return defaultState()
-    return sanitize(JSON.parse(raw))
+    const parsed = JSON.parse(raw)
+    const state = sanitize(parsed)
+    if (parsed?.settings?.uiVersion !== UI_VERSION) {
+      // 旧版本配色（深色 + 经典绿）一次性迁移到新的品牌配色，之后不再强制
+      state.settings = { ...state.settings, theme: 'light', accent: 'magenta', uiVersion: UI_VERSION }
+      migratedUi = true
+    }
+    return state
   } catch {
     return defaultState()
   }
@@ -99,6 +125,8 @@ class UserStore {
   constructor() {
     // 首次进入时先建立一个本地副本，避免「没改过任何东西就没有备份」
     if (!localStorage.getItem(KEY)) {
+      this.persist(this.state)
+    } else if (migratedUi) {
       this.persist(this.state)
     } else {
       // 已有主副本时，确保镜像与之一致（可能是旧版本留下的数据）
@@ -154,7 +182,7 @@ class UserStore {
   }
 
   // ── 歌单 ──────────────────────────────────────────────
-  createPlaylist(name: string, desc = '', tracks: Track[] = []): Playlist {
+  createPlaylist(name: string, desc = '', tracks: Track[] = [], imported = false): Playlist {
     const pl: Playlist = {
       id: 'pl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name: name.trim() || '新建歌单',
@@ -162,6 +190,7 @@ class UserStore {
       tracks,
       createdAt: Date.now(),
       updatedAt: Date.now(),
+      imported,
     }
     this.commit({ ...this.state, playlists: [pl, ...this.state.playlists] })
     return pl
@@ -225,10 +254,30 @@ class UserStore {
     return !has
   }
 
+  // ── 推荐规则：屏蔽艺人 ────────────────────────────────
+  /** 加入屏蔽名单；同时清理关注与收藏专辑，避免入口互相矛盾 */
+  blockArtist(name: string) {
+    if (!name || this.state.blockedArtists.includes(name)) return
+    this.commit({
+      ...this.state,
+      blockedArtists: [name, ...this.state.blockedArtists],
+      followed: this.state.followed.filter((n) => n !== name),
+    })
+  }
+
+  unblockArtist(name: string) {
+    this.commit({
+      ...this.state,
+      blockedArtists: this.state.blockedArtists.filter((n) => n !== name),
+    })
+  }
+
   // ── 搜索历史 ──────────────────────────────────────────
   addHistory(q: string) {
     const term = q.trim()
     if (!term) return
+    // 隐私模式不写搜索历史
+    if (this.state.settings.privateSession) return
     this.commit({
       ...this.state,
       history: [term, ...this.state.history.filter((h) => h !== term)].slice(0, 12),

@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { deriveMood } from './taxonomy.js'
 import { mountLyrics } from './lyrics.js'
 import { mountAppleMusic } from './applemusic.js'
+import { mountNLParse } from './nlparse.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
@@ -24,6 +25,8 @@ const PORT = process.env.PORT || 3000
 
 const app = express()
 app.disable('x-powered-by')
+// 自然语言解析只上传查询文本，限制请求体大小，避免被当作上传通道
+app.use(express.json({ limit: '32kb' }))
 
 // ── 曲库缓存 ────────────────────────────────────────────────────────
 let cache = { raw: null, mtime: 0, etag: '', gz: null }
@@ -133,8 +136,9 @@ app.get('/api/health', (_req, res) => {
   })
 })
 
-// ── 歌词 / Apple Music 链接 ───────────────────────────────────────
+// ── 歌词 / Apple Music / 自然语言解析 ─────────────────────────────
 mountLyrics(app)
+mountNLParse(app)
 mountAppleMusic(app, () => {
   const lib = loadLibrary()
   return lib ? lib.parsed : null

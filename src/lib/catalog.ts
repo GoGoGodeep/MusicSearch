@@ -5,7 +5,7 @@ import type { Library, Track, TasteVector } from './types'
 import type { ScoreContext } from './engine'
 import type { Playlist } from './userstore'
 import { recommend, hashSeed } from './engine'
-import { genreLabel } from './genres'
+import { genreLabel, isSelectableGenre } from './genres'
 
 export interface Album {
   key: string
@@ -76,12 +76,18 @@ export function buildCatalog(lib: Library): Catalog {
     albumMap.set(key, album)
   }
 
+  // 按艺人预先分桶，避免在艺人循环里对全部专辑做一次 filter（O(艺人 × 专辑)）
+  const albumsByArtist = new Map<string, Album[]>()
+  for (const album of albums) {
+    const list = albumsByArtist.get(album.artist)
+    if (list) list.push(album)
+    else albumsByArtist.set(album.artist, [album])
+  }
+
   const artists: Artist[] = []
   const artistMap = new Map<string, Artist>()
   for (const [name, tracks] of artistBuckets) {
-    const ownAlbums = albums
-      .filter((a) => a.artist === name)
-      .sort((a, b) => b.year - a.year || b.pop - a.pop)
+    const ownAlbums = (albumsByArtist.get(name) || []).sort((a, b) => b.year - a.year || b.pop - a.pop)
     const top = [...tracks].sort((a, b) => b.pop - a.pop).slice(0, 10)
     const genreCount: Record<string, number> = {}
     for (const t of tracks) genreCount[t.cg] = (genreCount[t.cg] || 0) + 1
@@ -110,16 +116,24 @@ export function buildCatalog(lib: Library): Catalog {
 
 // ── 搜索 ────────────────────────────────────────────────────────────
 
+export interface GenreMatch {
+  genre: string
+  label: string
+  count: number
+  art: string
+}
+
 export interface SearchResults {
   tracks: Track[]
   albums: Album[]
   artists: Artist[]
   playlists: Playlist[]
+  genres: GenreMatch[]
 }
 
 export function searchCatalog(cat: Catalog, q: string, playlists: Playlist[] = []): SearchResults {
   const term = q.trim().toLowerCase()
-  if (!term) return { tracks: [], albums: [], artists: [], playlists: [] }
+  if (!term) return { tracks: [], albums: [], artists: [], playlists: [], genres: [] }
 
   const scoreText = (text: string) => {
     const s = text.toLowerCase()
@@ -162,7 +176,22 @@ export function searchCatalog(cat: Catalog, q: string, playlists: Playlist[] = [
     .slice(0, 12)
     .map((x) => x.p)
 
-  return { tracks, albums, artists, playlists: matchedPlaylists }
+  // 流派：按归一化流派名匹配，命中后给出样本量与一张真实封面
+  const genreBuckets = new Map<string, { count: number; art: string }>()
+  for (const t of cat.tracks) {
+    if (!t.cg) continue
+    const cur = genreBuckets.get(t.cg)
+    if (cur) cur.count++
+    else genreBuckets.set(t.cg, { count: 1, art: t.art })
+  }
+  const genres: GenreMatch[] = [...genreBuckets.entries()]
+    .filter(([genre]) => isSelectableGenre(genre))
+    .map(([genre, v]) => ({ genre, label: genreLabel(genre), count: v.count, art: v.art }))
+    .filter((g) => scoreText(g.genre) > 0 || scoreText(g.label) > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 12)
+
+  return { tracks, albums, artists, playlists: matchedPlaylists, genres }
 }
 
 // ── 榜单 / 推荐 ─────────────────────────────────────────────────────
@@ -225,7 +254,6 @@ export function dailyMixes(
       limit: 25,
       ctx: { ...ctx, seed: hashSeed(dayKey + g) },
       sharpness: 0.72,
-      genreLabel,
     })
     if (items.length < 6) continue
     mixes.push({

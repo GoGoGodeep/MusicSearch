@@ -35,6 +35,26 @@ export function fallbackPalette(seed: string): Palette {
   return { a: hslToRgb(h, 0.58, 0.5), b: hslToRgb(h + 42, 0.5, 0.36) }
 }
 
+/** 主题强调色作为兜底：封面取色失败时仍能保持品牌色 */
+export function themePalette(): Palette {
+  const read = (name: string, fallback: string) => {
+    try {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+      return v || fallback
+    } catch {
+      return fallback
+    }
+  }
+  const parse = (v: string): RGB | null => {
+    const hex = v.replace('#', '')
+    if (!/^[0-9a-f]{6}$/i.test(hex)) return null
+    return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)]
+  }
+  const accent = parse(read('--accent', '#d94e9b')) || [217, 78, 155]
+  const [h, s, l] = rgbToHsl(accent[0], accent[1], accent[2])
+  return { a: accent, b: hslToRgb(h + 38, Math.min(0.72, s * 0.92), Math.max(0.22, l - 0.2)) }
+}
+
 export const rgbCss = (c: RGB, alpha = 1) =>
   alpha >= 1 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${alpha})`
 
@@ -55,10 +75,10 @@ function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   return [h, s, l]
 }
 
-export async function extractPalette(url: string): Promise<Palette> {
+export async function extractPalette(url: string, fallback?: Palette): Promise<Palette> {
   const hit = cache.get(url)
   if (hit) return hit
-  const fb = fallbackPalette(url)
+  const fb = fallback || fallbackPalette(url)
   if (!url) return fb
 
   try {
@@ -104,7 +124,6 @@ export async function extractPalette(url: string): Promise<Palette> {
       .filter(([, v]) => v.n >= 4)
       .sort((x, y) => y[1].w - x[1].w)
     if (!ranked.length) {
-      cache.set(url, fb)
       return fb
     }
 
@@ -126,22 +145,24 @@ export async function extractPalette(url: string): Promise<Palette> {
     cache.set(url, palette)
     return palette
   } catch {
-    cache.set(url, fb)
     return fb
   }
 }
 
-export function usePalette(url?: string): Palette {
-  const [palette, setPalette] = useState<Palette>(() => fallbackPalette(url || 'echo'))
+export function usePalette(url?: string, fallback?: Palette): Palette {
+  const [palette, setPalette] = useState<Palette>(() => fallback || fallbackPalette(url || 'echo'))
   useEffect(() => {
     let alive = true
-    if (!url) return
-    extractPalette(url).then((p) => {
+    if (!url) {
+      setPalette(fallback || themePalette())
+      return
+    }
+    extractPalette(url, fallback).then((p) => {
       if (alive) setPalette(p)
     })
     return () => {
       alive = false
     }
-  }, [url])
+  }, [url, fallback])
   return palette
 }

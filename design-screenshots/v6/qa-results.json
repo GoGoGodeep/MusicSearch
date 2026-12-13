@@ -1,0 +1,272 @@
+[
+  {
+    "name": "首页今日精选 1–3 首",
+    "ok": true,
+    "extra": "3 张"
+  },
+  {
+    "name": "首页猜你喜欢 / 探索卡片",
+    "ok": true,
+    "extra": "10 张"
+  },
+  {
+    "name": "首页不再重复展示歌单推荐卡片",
+    "ok": true,
+    "extra": "0 张 / 入口 true"
+  },
+  {
+    "name": "首页只承载单曲推荐流",
+    "ok": true,
+    "extra": "今日精选 / 猜你喜欢 / 相似音乐推荐 / 探索新音乐"
+  },
+  {
+    "name": "相似推荐展示真实依据",
+    "ok": true,
+    "extra": "12 条依据"
+  },
+  {
+    "name": "默认浅色 + 玫红强调色",
+    "ok": true,
+    "extra": "light #d94e9b"
+  },
+  {
+    "name": "推荐货架完整展示、无横向滚动",
+    "ok": true,
+    "extra": "[{\"cards\":5,\"overflowX\":\"visible\",\"scrollW\":1116,\"clientW\":1116},{\"cards\":5,\"overflowX\":\"visible\",\"scrollW\":1116,\"clientW\":1116}]"
+  },
+  {
+    "name": "每批推荐固定 5 首",
+    "ok": true,
+    "extra": "5 / 5"
+  },
+  {
+    "name": "全局字号与控件尺寸放大",
+    "ok": true,
+    "extra": "{\"fs\":\"1.26\",\"btnH\":46,\"smBtnH\":38,\"iconW\":40}"
+  },
+  {
+    "name": "换一批推荐生效",
+    "ok": true,
+    "extra": "为你写下这首情歌 | Come Fly with Me | Late Night (Running Touch Remix) → 可惜不是你 | Lost in Translation | You Play the Drums"
+  },
+  {
+    "name": "歌单推荐分类齐备",
+    "ok": true,
+    "extra": "为你精选 / 相似音乐 / 风格探索 / 场景歌单 / 编辑精选"
+  },
+  {
+    "name": "歌单卡片含真实贴合度",
+    "ok": true,
+    "extra": "16 张有评分"
+  },
+  {
+    "name": "歌单页只放推荐集合，个人资产归我的音乐",
+    "ok": true,
+    "extra": "入口 true / 0 个我的歌单卡片"
+  },
+  {
+    "name": "歌单卡片封面不被拉伸（含单卡货架）",
+    "ok": true,
+    "extra": "最大 264px / 最小 264px"
+  },
+  {
+    "name": "推荐机制改为轻量入口",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "推荐设置弹层可用",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "推荐歌单可收藏为我的歌单",
+    "ok": true,
+    "extra": "2 → 3"
+  },
+  {
+    "name": "推荐卡片进入独立详情页",
+    "ok": true,
+    "extra": "华语流行 · 为你精选 · 32 首 · #/playlist/mix-%E5%8D%8E%E8%AF%AD%E6%B5%81%E8%A1%8C"
+  },
+  {
+    "name": "风格探索集合可独立打开",
+    "ok": true,
+    "extra": "韩国流行 探索集 · 28 首"
+  },
+  {
+    "name": "集合清单弹窗可用",
+    "ok": true,
+    "extra": "8 行"
+  },
+  {
+    "name": "人格卡含代表歌曲",
+    "ok": true,
+    "extra": "城市流动 / 3 首"
+  },
+  {
+    "name": "听感四轴统一组件",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "流派偏好与行为统计",
+    "ok": true,
+    "extra": "4 流派 / 6 项统计"
+  },
+  {
+    "name": "三项推荐参数可调",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "画像页采用雷达 / 环形 / 热力格多样式",
+    "ok": true,
+    "extra": "{\"radar\":1,\"donut\":4,\"heat\":28,\"axes\":4,\"bars\":4}"
+  },
+  {
+    "name": "预览推荐效果可用",
+    "ok": true,
+    "extra": "5 首 · 陌生曲目 5/5 · 陌生艺人 5/5 · 未涉足流派 1/5 · 平均主流度 "
+  },
+  {
+    "name": "确认后参数写入档案",
+    "ok": true,
+    "extra": "novelty=0.86"
+  },
+  {
+    "name": "个人中心聚焦音乐资产",
+    "ok": true,
+    "extra": "4 项速览 / 我的收藏 · 我的歌单 · 最近播放"
+  },
+  {
+    "name": "画像摘要与推荐位不重复出现在我的音乐",
+    "ok": true,
+    "extra": "我的收藏 · 我的歌单 · 最近播放"
+  },
+  {
+    "name": "收藏 / 歌单 / 最近播放齐备",
+    "ok": true,
+    "extra": "22 卡片 / 3 歌单"
+  },
+  {
+    "name": "收藏卡片封面尺寸稳定",
+    "ok": true,
+    "extra": "最大 209px / 最小 209px"
+  },
+  {
+    "name": "歌单详情头部信息完整",
+    "ok": true,
+    "extra": "Kefan·9 首·28 分钟·听感贴合 80·本地存储"
+  },
+  {
+    "name": "基于歌单继续发现音乐",
+    "ok": true,
+    "extra": "8 首推荐 / 以「Calm Electric Piano Jazz」为种子的近距离相似 · 口味接近的其他歌单 · 同风格的其他推荐歌单 · 歌单内涉及的专辑"
+  },
+  {
+    "name": "相似歌单可独立打开",
+    "ok": true,
+    "extra": "华语流行 · 为你精选 · 32 首"
+  },
+  {
+    "name": "生成歌单可进入详情",
+    "ok": true,
+    "extra": "爵士 · 为你精选 / 32 首"
+  },
+  {
+    "name": "播放器含 AI 反馈入口",
+    "ok": true,
+    "extra": "5 个入口"
+  },
+  {
+    "name": "歌词与相似面板切换",
+    "ok": true,
+    "extra": "39 行歌词"
+  },
+  {
+    "name": "封面放大且播放页操作入口不重复",
+    "ok": true,
+    "extra": "{\"coverW\":400,\"queueBtns\":1,\"topBtns\":1,\"moreInExtra\":true,\"leftScroll\":0,\"aiBottom\":892,\"leftBottom\":896,\"viewportH\":900,\"extraScroll\":0}"
+  },
+  {
+    "name": "放大封面后控制区与反馈区仍完整可见",
+    "ok": true,
+    "extra": "溢出 0px / 反馈区底 892 / 容器底 896 / 控制区横向 0px"
+  },
+  {
+    "name": "麦克风按钮可关闭歌词",
+    "ok": true,
+    "extra": "{\"right\":false,\"cols\":1}"
+  },
+  {
+    "name": "麦克风按钮可重新打开歌词",
+    "ok": true,
+    "extra": "{\"right\":true,\"cols\":2}"
+  },
+  {
+    "name": "播放器内队列抽屉为右侧浮层",
+    "ok": true,
+    "extra": "{\"position\":\"absolute\",\"zIndex\":\"10\",\"right\":0,\"height\":900,\"viewportH\":900,\"stageH\":836,\"leftY\":53,\"bodyOverflow\":\"auto\",\"bodyScrollable\":false}"
+  },
+  {
+    "name": "队列抽屉不挤压播放页且可独立滚动",
+    "ok": true,
+    "extra": "stage 836px / np__left y 53 / scrollable false"
+  },
+  {
+    "name": "播放器内相似歌曲列表",
+    "ok": true,
+    "extra": "10 首"
+  },
+  {
+    "name": "不喜欢写入画像并切歌",
+    "ok": true,
+    "extra": "为你写下这首情歌 → Come Fly with Me"
+  },
+  {
+    "name": "不再推荐该歌手写入规则",
+    "ok": true,
+    "extra": "0 → 1"
+  },
+  {
+    "name": "生成相似电台",
+    "ok": true,
+    "extra": "19 行队列"
+  },
+  {
+    "name": "右侧队列可展开",
+    "ok": true,
+    "extra": "19 行"
+  },
+  {
+    "name": "导入歌单不提供整单播放、聚焦推荐",
+    "ok": true,
+    "extra": "{\"type\":\"导入歌单 · 推荐偏好来源 · 华语流行\",\"bigplay\":false,\"shuffle\":false,\"note\":true,\"reco\":[\" 查看延伸推荐\",\" 歌单电台连播\"]}"
+  },
+  {
+    "name": "1366px 无横向溢出",
+    "ok": true,
+    "extra": "溢出 0px"
+  },
+  {
+    "name": "1024px 无横向溢出",
+    "ok": true,
+    "extra": "溢出 0px"
+  },
+  {
+    "name": "移动端播放页封面放大且控制区不重复",
+    "ok": true,
+    "extra": "{\"coverW\":328,\"extraScroll\":0,\"queueBtns\":1,\"moreInExtra\":true,\"micLabel\":\"打开歌词\"}"
+  },
+  {
+    "name": "移动端歌词浮层可打开与关闭",
+    "ok": true,
+    "extra": "打开 true / 关闭 true"
+  },
+  {
+    "name": "无控制台错误",
+    "ok": true,
+    "extra": ""
+  }
+]

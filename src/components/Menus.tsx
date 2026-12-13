@@ -6,13 +6,21 @@ import { userStore, useUser } from '../lib/userstore'
 import { uiStore, useUI } from '../lib/ui'
 import { toast } from '../lib/hooks'
 import { toggleLike } from '../lib/playback'
+import { confirmSave } from '../lib/privacy'
 import { albumKeyOf } from '../lib/catalog'
 import type { Catalog } from '../lib/catalog'
+import { makeCtx, similarToSeed } from '../lib/reco'
+import { radioFrom, scoreTrack } from '../lib/engine'
+import { buildReason } from '../lib/reason'
+import { blockArtistWithUndo, dislikeWithUndo, markPlaylistAdd, reduceSimilarWithUndo } from '../lib/feedback'
 import { href, navigate } from '../lib/router'
 import { amFetch, getBridge, isLocalPage } from '../lib/bridge'
-import { artwork } from '../lib/genres'
+import { artwork, formatDuration, genreLabel } from '../lib/genres'
 import { toSimplified } from '../lib/simplify'
+import { playAll, playTrack } from '../lib/playback'
+import { copyTrackInfo, exportPlaylist, openExternal, openInAppleMusic, PROVIDER_LABEL } from '../lib/links'
 import { AppleMusicModal } from './AppleMusicModal'
+import { Empty } from './States'
 import {
   IconNext,
   IconQueue,
@@ -26,6 +34,13 @@ import {
   IconClose,
   IconCheck,
   IconApple,
+  IconShield,
+  IconPlay,
+  IconArrowUpRight,
+  IconChevronDown,
+  IconRefresh,
+  IconSparkle,
+  IconRadio,
 } from './Icons'
 
 /* ── 曲目上下文菜单 ───────────────────────────────────── */
@@ -42,6 +57,23 @@ let menuState: MenuState | null = null
 const menuListeners = new Set<() => void>()
 const notifyMenu = () => menuListeners.forEach((l) => l())
 
+/** 曲库引用：由 App 在装载后注册，供「多推荐类似 / 歌曲电台 / 为什么推荐」使用 */
+let menuCatalog: Catalog | null = null
+export function registerMenuCatalog(cat: Catalog) {
+  menuCatalog = cat
+}
+
+/** 用当前档案即时生成上下文，保证菜单里的推荐与首页同口径 */
+function menuCtx() {
+  const profile = profileStore.getSnapshot()
+  const user = userStore.getSnapshot()
+  if (!menuCatalog) return null
+  const recent = profile.recent
+    .map((id) => menuCatalog!.byId.get(id))
+    .filter((t): t is NonNullable<typeof t> => !!t)
+  return { profile, ctx: makeCtx(profile, recent, user.blockedArtists, menuCatalog) }
+}
+
 export function openTrackMenu(
   e: React.MouseEvent,
   track: Track,
@@ -52,7 +84,7 @@ export function openTrackMenu(
   e.stopPropagation()
   e.preventDefault()
   const x = Math.max(8, Math.min(e.clientX, window.innerWidth - 260))
-  const y = Math.max(8, Math.min(e.clientY, window.innerHeight - 420))
+  const y = Math.max(8, Math.min(e.clientY, window.innerHeight - 480))
   menuState = { x, y, track, queue, onRemove }
   notifyMenu()
 }
@@ -108,22 +140,100 @@ export function TrackMenu() {
       <button className="menu__item" onClick={run(() => toggleLike(track))}>
         <IconHeart size={16} filled={liked} /> {liked ? '从我喜欢的音乐移除' : '添加到我喜欢的音乐'}
       </button>
-      <button className="menu__item" onClick={run(() => uiStore.openModal({ type: 'addToPlaylist', track }))}>
-        <IconPlus size={16} /> 添加到歌单
-      </button>
-      <div className="menu__sep" />
       <button
         className="menu__item"
         onClick={run(() => {
-          const text = `${toSimplified(track.t)} - ${toSimplified(track.ar)}`
-          navigator.clipboard?.writeText(text).then(
-            () => toast('歌曲信息已复制'),
-            () => toast('复制失败')
-          )
+          const base = menuCtx()
+          if (!base || !menuCatalog) {
+            toast('曲库尚未就绪，稍后再试')
+            return
+          }
+          const items = similarToSeed(track, menuCatalog.tracks, 20, base.ctx)
+          if (!items.length) {
+            toast('曲库里没有足够接近的作品')
+            return
+          }
+          uiStore.openModal({
+            type: 'collection',
+            title: `与《${toSimplified(track.t)}》相似`,
+            desc: `按四轴听感、流派、标签与年代综合计算 · ${items.length} 首`,
+            tracks: items.map((i) => i.track),
+            source: '相似推荐',
+          })
         })}
       >
-        <IconShare size={16} /> 分享
+        <IconSparkle size={16} /> 多推荐类似歌曲
       </button>
+      <button
+        className="menu__item"
+        onClick={run(() => {
+          if (!menuCatalog) return
+          const base = menuCtx()
+          if (!base) return
+          const radio = radioFrom(track, menuCatalog.tracks, 25, base.ctx, base.profile.taste)
+          const list = radio.map((r) => r.track)
+          if (list.length < 2) {
+            toast('曲库里相邻作品不足，无法生成电台')
+            return
+          }
+          playTrack(list[1] ?? list[0], list, 'radio')
+          toast(`已开启 ${list.length} 首的歌曲电台`)
+        })}
+      >
+        <IconRadio size={16} /> 开启歌曲电台
+      </button>
+      <button className="menu__item" onClick={run(() => uiStore.openModal({ type: 'addToPlaylist', track }))}>
+        <IconPlus size={16} /> 添加到歌单
+      </button>
+      <button
+        className="menu__item"
+        onClick={run(() => {
+          const base = menuCtx()
+          if (!base) return
+          const scored = scoreTrack(track, base.profile.taste, base.ctx)
+          // 曲目被屏蔽 / 不喜欢时 scoreTrack 返回 null：此时如实说明「已被过滤」，
+          // 其余情况用不含特征的空壳继续生成文案，避免把「没算过」误报成「没证据」。
+          const filtered = !scored
+          const item = scored || { track, score: 0, parts: {}, weights: {}, reason: '' }
+          const reason = filtered
+            ? {
+                text: '该曲目已被你的反馈过滤',
+                detail: '你标记过不喜欢、或屏蔽了这位歌手，因此它不会进入推荐。撤销后即可恢复。',
+                basis: [],
+              }
+            : buildReason({ item, taste: base.profile.taste, ctx: base.ctx })
+          uiStore.openModal({
+            type: 'why',
+            title: `为什么推荐《${toSimplified(track.t)}》`,
+            text: reason?.text || '当前没有足够的可验证信号',
+            detail:
+              reason?.detail ||
+              '该曲目还没有进入过推荐计算，因此没有排序依据。播放几首后，推荐理由会基于真实行为生成。',
+            basis: reason?.basis || [],
+          })
+        })}
+      >
+        <IconSparkle size={16} /> 为什么推荐
+      </button>
+      <div className="menu__sep" />
+      <button className="menu__item" onClick={run(() => void copyTrackInfo(track))}>
+        <IconShare size={16} /> 复制歌曲信息
+      </button>
+      <button
+        className="menu__item"
+        onClick={run(() => exportPlaylist(`Echo · 当前队列`, queue && queue.length ? queue : [track]))}
+      >
+        <IconDownload size={16} /> 导出当前队列
+      </button>
+      <button className="menu__item" onClick={run(() => void openInAppleMusic(track))}>
+        <IconApple size={16} /> 在 Apple Music 打开
+      </button>
+      <div className="menu__label">在外部服务搜索</div>
+      {(['spotify', 'netease', 'qq', 'applemusic'] as const).map((p) => (
+        <button key={p} className="menu__item" onClick={run(() => openExternal(p, track))}>
+          <IconArrowUpRight size={15} /> {PROVIDER_LABEL[p]}
+        </button>
+      ))}
       {onRemove ? (
         <>
           <div className="menu__sep" />
@@ -133,15 +243,27 @@ export function TrackMenu() {
         </>
       ) : null}
       <div className="menu__sep" />
-      <button
-        className="menu__item"
-        onClick={run(() => {
-          profileStore.feedback(track, 'dislike', 1)
-          toast('已标记不喜欢，将减少类似推荐')
-        })}
-      >
+      <button className="menu__item" onClick={run(() => reduceSimilarWithUndo(track, 'menu'))}>
+        <IconChevronDown size={16} /> 减少此类推荐
+      </button>
+      <button className="menu__item" onClick={run(() => dislikeWithUndo(track, 'menu'))}>
         <IconClose size={16} /> 不喜欢此曲目
       </button>
+      <button className="menu__item" onClick={run(() => void blockArtistWithUndo(track, 'menu'))}>
+        <IconShield size={16} /> 不再推荐该歌手
+      </button>
+      {profileStore.canUndo() ? (
+        <button
+          className="menu__item"
+          onClick={run(() => {
+            const label = profileStore.undoLabel()
+            profileStore.undoLast()
+            toast(label ? `已撤销：${label}` : '已撤销上一次反馈')
+          })}
+        >
+          <IconRefresh size={16} /> 撤销上一次反馈
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -320,9 +442,15 @@ export function ModalRoot() {
         userStore.updatePlaylist(modal.id, { name: name.trim(), desc: desc.trim() })
         toast('歌单已更新')
       } else {
-        const pl = userStore.createPlaylist(name, desc, modal.track ? [modal.track] : [])
-        toast(modal.track ? `已创建歌单并添加「${toSimplified(modal.track.t)}」` : '歌单已创建')
-        navigate(href.playlist(pl.id))
+        const create = () => {
+          const pl = userStore.createPlaylist(name, desc, modal.track ? [modal.track] : [])
+          if (modal.track) markPlaylistAdd(modal.track)
+          toast(modal.track ? `已创建歌单并添加「${toSimplified(modal.track.t)}」` : '歌单已创建')
+          navigate(href.playlist(pl.id))
+        }
+        // 隐私模式下「创建歌单并加入曲目」属于长期保存，先确认
+        if (modal.track) confirmSave('playlist', '加入歌单', create)
+        else create()
       }
       close()
     }
@@ -384,6 +512,117 @@ export function ModalRoot() {
     )
   }
 
+  // 推荐集合曲目清单
+  if (modal.type === 'collection') {
+    const tracks = modal.tracks
+    const existing = user.playlists.find((p) => p.name === modal.title)
+    return (
+      <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+        <div className="modal__box modal__box--wide">
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="modal__title">{toSimplified(modal.title)}</div>
+              {modal.desc ? <div className="modal__desc" style={{ marginBottom: 6 }}>{toSimplified(modal.desc)}</div> : null}
+              <div className="modal__meta">
+                {tracks.length} 首
+                {tracks.length ? ` · ${genreLabel(tracks[0].cg || tracks[0].g)}` : ''}
+                {modal.source ? ` · ${modal.source}` : ''}
+              </div>
+            </div>
+            <button className="iconbtn" onClick={close} aria-label="关闭">
+              <IconClose size={16} />
+            </button>
+          </div>
+
+          <div className="modal__actions">
+            <button className="btn btn--primary btn--sm" onClick={() => playAll(tracks)} disabled={!tracks.length}>
+              <IconPlay size={13} /> 播放全部
+            </button>
+            <button
+              className="btn btn--ghost btn--sm"
+              disabled={!tracks.length}
+              onClick={() => {
+                if (existing) {
+                  userStore.deletePlaylist(existing.id)
+                  toast('已从我的歌单移除')
+                  return
+                }
+                userStore.createPlaylist(modal.title, modal.desc || '', tracks)
+                toast(`已收藏为歌单「${toSimplified(modal.title)}」`)
+              }}
+            >
+              {existing ? <IconCheck size={13} /> : <IconPlus size={13} />}
+              {existing ? '已在我的歌单' : '收藏为歌单'}
+            </button>
+          </div>
+
+          <div className="modal__list">
+            {tracks.length ? (
+              tracks.map((t, i) => {
+                const isCurrent = player.getSnapshot().current?.id === t.id
+                return (
+                  <button
+                    key={t.id}
+                    className={`modal__track${isCurrent ? ' modal__track--on' : ''}`}
+                    onClick={() => playTrack(t, tracks)}
+                  >
+                    <span className="modal__trackidx">{i + 1}</span>
+                    <img src={artwork(t.art, 80)} alt="" />
+                    <span className="modal__tracktexts">
+                      <span className="modal__tracktitle">{toSimplified(t.t)}</span>
+                      <span className="modal__trackartist">{toSimplified(t.ar)}</span>
+                    </span>
+                    <span className="modal__trackdur">{formatDuration(t.ms)}</span>
+                  </button>
+                )
+              })
+            ) : (
+              <div style={{ padding: '24px 4px', color: 'var(--text-3)', fontSize: 'calc(12.5px * var(--fs))' }}>
+                这个集合暂时没有曲目。
+              </div>
+            )}
+          </div>
+
+          <div className="modal__foot">
+            <button className="btn btn--ghost" onClick={close}>
+              关闭
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // 为什么推荐
+  if (modal.type === 'why') {
+    return (
+      <div className="modal" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+        <div className="modal__box">
+          <div className="modal__title">{modal.title}</div>
+          <div className="whymodal__text">{toSimplified(modal.text)}</div>
+          <p className="whymodal__detail">{toSimplified(modal.detail)}</p>
+          {modal.basis.length ? (
+            <div className="whymodal__basis">
+              {modal.basis.map((b) => (
+                <span className="reason__chip" key={b.label}>
+                  {b.label} · {toSimplified(b.detail)}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          <div className="whymodal__note">
+            理由只使用可核对的记录：显式偏好、收藏、播放次数、近期行为与曲目元数据。没有证据时不生成理由。
+          </div>
+          <div className="modal__foot">
+            <button className="btn btn--ghost" onClick={close}>
+              关闭
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   // addToPlaylist
   const track = modal.track
   return (
@@ -419,9 +658,12 @@ export function ModalRoot() {
                     toast('该曲目已在此歌单中')
                     return
                   }
-                  userStore.addToPlaylist(pl.id, track)
-                  toast(`已添加到「${toSimplified(pl.name)}」`)
-                  close()
+                  confirmSave('playlist', '加入歌单', () => {
+                    userStore.addToPlaylist(pl.id, track)
+                    markPlaylistAdd(track)
+                    toast(`已添加到「${toSimplified(pl.name)}」`)
+                    close()
+                  })
                 }}
               >
                 <img

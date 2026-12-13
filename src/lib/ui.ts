@@ -7,6 +7,10 @@ export type Modal =
   | { type: 'addToPlaylist'; track: Track }
   | { type: 'confirm'; title: string; desc?: string; danger?: boolean; action: () => void }
   | { type: 'appleMusic' }
+  /** 推荐集合的曲目清单（风格探索 / 编辑精选 / 相似歌曲等） */
+  | { type: 'collection'; title: string; desc?: string; tracks: Track[]; source?: string }
+  /** 为什么推荐：短句 + 展开依据 */
+  | { type: 'why'; title: string; text: string; detail: string; basis: { label: string; detail: string }[] }
 
 export interface UIState {
   /** 全屏播放器 */
@@ -17,13 +21,15 @@ export interface UIState {
   lyrics: boolean
   /** 桌面右侧面板 */
   panel: 'playing' | 'queue' | null
+  /** 全局搜索浮层 */
+  search: boolean
   modal: Modal | null
 }
 
 type Listener = () => void
 
 class UIStore {
-  private state: UIState = { player: false, queue: false, lyrics: false, panel: 'playing', modal: null }
+  private state: UIState = { player: false, queue: false, lyrics: false, panel: null, search: false, modal: null }
   private listeners = new Set<Listener>()
 
   getSnapshot = (): UIState => this.state
@@ -61,6 +67,15 @@ class UIStore {
   }
   setPanel(panel: UIState['panel']) {
     this.patch({ panel })
+  }
+  openSearch() {
+    this.patch({ search: true })
+  }
+  closeSearch() {
+    this.patch({ search: false })
+  }
+  toggleSearch() {
+    this.patch({ search: !this.state.search })
   }
   togglePanel(tab: 'playing' | 'queue') {
     this.patch({ panel: this.state.panel === tab ? null : tab })

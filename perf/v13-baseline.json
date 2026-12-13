@@ -1,0 +1,52 @@
+{
+  "label": "baseline",
+  "at": "2026-12-13T09:55:06.712Z",
+  "runs": 3,
+  "metrics": {
+    "cold": {
+      "median": 63,
+      "samples": [
+        71,
+        61,
+        63
+      ],
+      "valid": 3
+    },
+    "warm": {
+      "median": 101,
+      "samples": [
+        95,
+        101,
+        101
+      ],
+      "valid": 3
+    },
+    "reroll": {
+      "median": 57.5,
+      "samples": [
+        57.200000047683716,
+        67.19999998807907,
+        57.5
+      ],
+      "valid": 3
+    },
+    "search": {
+      "median": 17.30000001192093,
+      "samples": [
+        16.600000023841858,
+        19,
+        17.30000001192093
+      ],
+      "valid": 3
+    },
+    "playable": {
+      "median": null,
+      "samples": [
+        -1,
+        -1,
+        -1
+      ],
+      "valid": 0
+    }
+  }
+}

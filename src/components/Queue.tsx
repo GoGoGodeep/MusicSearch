@@ -64,38 +64,40 @@ export function QueueContent({ dark, onClose, hideTitle }: { dark?: boolean; onC
   const labelStyle = dark ? { color: 'rgba(255,255,255,.5)' } : undefined
   const subStyle = dark ? { color: 'rgba(255,255,255,.55)' } : undefined
 
+  const clearQueue = () =>
+    uiStore.openModal({
+      type: 'confirm',
+      title: '清空播放队列？',
+      desc: '将移除除当前曲目外的所有待播曲目。',
+      danger: true,
+      action: () => {
+        player.clearQueue()
+        toast('队列已清空')
+      },
+    })
+
+  const clearBtn =
+    queue.length > 1 ? (
+      <button className="iconbtn" aria-label="清空队列" onClick={clearQueue}>
+        <IconTrash size={14} />
+      </button>
+    ) : null
+
   return (
     <>
-      <div className="queue__head">
-        <span className="queue__title">{hideTitle ? '' : '播放队列'}</span>
-        <span style={{ display: 'flex', gap: 4 }}>
-          {queue.length > 1 ? (
-            <button
-              className="iconbtn"
-              aria-label="清空队列"
-              onClick={() =>
-                uiStore.openModal({
-                  type: 'confirm',
-                  title: '清空播放队列？',
-                  desc: '将移除除当前曲目外的所有待播曲目。',
-                  danger: true,
-                  action: () => {
-                    player.clearQueue()
-                    toast('队列已清空')
-                  },
-                })
-              }
-            >
-              <IconTrash size={15} />
-            </button>
-          ) : null}
-          {onClose ? (
-            <button className="iconbtn" onClick={onClose} aria-label="关闭队列">
-              <IconClose size={16} />
-            </button>
-          ) : null}
-        </span>
-      </div>
+      {hideTitle ? null : (
+        <div className="queue__head">
+          <span className="queue__title">播放队列</span>
+          <span style={{ display: 'flex', gap: 4 }}>
+            {clearBtn}
+            {onClose ? (
+              <button className="iconbtn" onClick={onClose} aria-label="关闭队列">
+                <IconClose size={16} />
+              </button>
+            ) : null}
+          </span>
+        </div>
+      )}
 
       {!current ? (
         <Empty
@@ -110,7 +112,9 @@ export function QueueContent({ dark, onClose, hideTitle }: { dark?: boolean; onC
         />
       ) : (
         <>
-          <div className="queue__label" style={labelStyle}>正在播放</div>
+          <div className="queue__label" style={labelStyle}>
+            <span>正在播放</span>
+          </div>
           <div className="qrow qrow--current">
             <span />
             <img className="qrow__art" src={artwork(current.art, 80)} alt="" />
@@ -123,7 +127,8 @@ export function QueueContent({ dark, onClose, hideTitle }: { dark?: boolean; onC
           </div>
 
           <div className="queue__label" style={labelStyle}>
-            接下来 · {upcoming.length} 首
+            <span>接下来 · {upcoming.length} 首</span>
+            {hideTitle ? clearBtn : null}
           </div>
           {upcoming.length === 0 ? (
             <div style={{ fontSize: 'calc(12.5px * var(--fs))', color: dark ? 'rgba(255,255,255,.45)' : 'var(--text-3)', padding: '8px 6px', lineHeight: 1.8 }}>

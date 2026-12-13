@@ -269,7 +269,7 @@ export function AppleMusicModal() {
           let n = 2
           while (existingNames.has(name)) name = `${pl.name} (${n++})`
           existingNames.add(name)
-          const made = userStore.createPlaylist(name, descFor(hits, raw.length), tracks)
+          const made = userStore.createPlaylist(name, descFor(hits, raw.length), tracks, true)
           createdRef.current.set(pl.name, { id: made.id, total: raw.length })
           created++
           totalMatched += hits
@@ -476,7 +476,7 @@ export function AppleMusicModal() {
             <div className="am__hint">
               生成 {summary.playlists} 个歌单 · 匹配 {summary.matched}/{summary.total} 首
               {summary.skipped ? ` · ${summary.skipped} 个歌单无匹配已跳过` : ''}
-              。打开歌单即可看到「歌单电台」推荐。
+              。导入歌单只作为推荐偏好来源，打开即可查看延伸推荐与歌单电台。
             </div>
 
             {misses.length ? (

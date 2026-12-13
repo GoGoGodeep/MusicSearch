@@ -1,13 +1,22 @@
+/**
+ * 应用外壳
+ * ---------------------------------------------------------------
+ * 侧栏：发现（首页推荐 / 音乐探索 / 智能电台 / 听感画像）
+ *       音乐库（收藏 / 最近播放 / 歌单 / 关注歌手）
+ *       底部（平台连接 / 个人中心 / 设置）
+ * 桌面侧栏可折叠为图标栏；顶栏 64px，保留前进后退、全局搜索、主题与头像。
+ */
 import { useEffect, useRef, useState } from 'react'
+import type { ComponentType } from 'react'
 import type { Route } from '../lib/router'
-import { href, navigate } from '../lib/router'
+import { href, navigate, navIdOf } from '../lib/router'
 import { useUser, userStore } from '../lib/userstore'
 import { useProfile, usePlayer } from '../lib/hooks'
 import { uiStore } from '../lib/ui'
 import { player } from '../lib/audio'
+import { useSwipe } from '../lib/gestures'
 import { artwork } from '../lib/genres'
 import { toSimplified } from '../lib/simplify'
-import { PlaylistCover } from './TrackList'
 import {
   IconHome,
   IconSearch,
@@ -15,7 +24,6 @@ import {
   IconLibrary,
   IconUser,
   IconHeart,
-  IconPlus,
   IconWave,
   IconSettings,
   IconChevronLeft,
@@ -28,123 +36,145 @@ import {
   IconCheck,
   IconSparkle,
   IconApple,
+  IconRadio,
+  IconClock,
+  IconPanelLeft,
 } from './Icons'
 
 /* ── 桌面侧边栏 ───────────────────────────────────────── */
 
+interface NavItem {
+  id: string
+  label: string
+  icon: ComponentType<{ size?: number }>
+  to: string
+  count?: number
+}
+
 export function Sidebar({ route }: { route: Route }) {
   const user = useUser()
   const profile = useProfile()
+  const active = navIdOf(route)
+  const rail = user.settings.rail
 
-  const nav = [
-    { id: 'home', label: '推荐', icon: IconHome, to: href.home },
-    { id: 'playlists', label: '歌单', icon: IconLibrary, to: href.playlists },
-    { id: 'persona', label: '画像', icon: IconSparkle, to: href.persona },
+  const groups: { label: string; items: NavItem[] }[] = [
+    {
+      label: '发现',
+      items: [
+        { id: 'home', label: '首页推荐', icon: IconHome, to: href.home },
+        { id: 'explore', label: '音乐探索', icon: IconCompass, to: href.explore() },
+        { id: 'radio', label: '智能电台', icon: IconRadio, to: href.radio },
+        { id: 'persona', label: '听感画像', icon: IconSparkle, to: href.persona },
+      ],
+    },
+    {
+      label: '音乐库',
+      items: [
+        { id: 'liked', label: '收藏', icon: IconHeart, to: href.liked, count: profile.liked.length },
+        { id: 'recent', label: '最近播放', icon: IconClock, to: href.recent },
+        { id: 'playlists', label: '歌单', icon: IconLibrary, to: href.playlists, count: user.playlists.length },
+        { id: 'artists', label: '关注歌手', icon: IconUser, to: href.artists, count: user.followed.length },
+      ],
+    },
   ]
-  const activeId = route.name === 'playlist' ? 'playlists' : route.name
 
   return (
-    <aside className="sidebar">
-      <div className="brand" onClick={() => navigate(href.home)}>
-        <div className="brand__mark">
+    <aside className={`sidebar${rail ? ' sidebar--rail' : ''}`}>
+      <div className="brand">
+        <button
+          className="brand__mark"
+          onClick={() => navigate(href.home)}
+          aria-label="Echo 首页"
+          title="Echo"
+        >
           <IconWave size={18} />
-        </div>
-        <div className="brand__text">
-          <div className="brand__name">Echo</div>
-          <div className="brand__sub">音乐</div>
-        </div>
+        </button>
+        {!rail ? (
+          <div className="brand__text">
+            <div className="brand__name">Echo</div>
+            <div className="brand__sub">音乐发现</div>
+          </div>
+        ) : null}
+        <button
+          className="sidebar__collapse"
+          onClick={() => userStore.setSettings({ rail: !rail })}
+          aria-label={rail ? '展开侧栏' : '收起侧栏'}
+          title={rail ? '展开侧栏' : '收起侧栏'}
+        >
+          <IconPanelLeft size={16} />
+        </button>
       </div>
 
       <nav className="nav">
-        {nav.map((n) => {
-          const Icon = n.icon
-          return (
-            <button
-              key={n.id}
-              className={`nav__item${activeId === n.id ? ' nav__item--on' : ''}`}
-              onClick={() => navigate(n.to)}
-            >
-              <Icon size={19} />
-              <span className="nav__label">{n.label}</span>
-            </button>
-          )
-        })}
+        {groups.map((g) => (
+          <div className="nav__group" key={g.label}>
+            {!rail ? <div className="nav__grouplabel">{g.label}</div> : <div className="nav__groupsep" />}
+            {g.items.map((n) => {
+              const Icon = n.icon
+              return (
+                <button
+                  key={n.id}
+                  className={`nav__item${active === n.id ? ' nav__item--on' : ''}`}
+                  onClick={() => navigate(n.to)}
+                  title={rail ? n.label : undefined}
+                  aria-current={active === n.id ? 'page' : undefined}
+                >
+                  <Icon size={21} />
+                  {!rail ? <span className="nav__label">{n.label}</span> : null}
+                  {!rail && n.count ? <span className="nav__count">{n.count}</span> : null}
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </nav>
 
-      <div className="side__label">
-        <span>我的音乐</span>
-        <button aria-label="新建歌单" onClick={() => uiStore.openModal({ type: 'createPlaylist' })}>
-          <IconPlus size={15} />
-        </button>
-      </div>
-
-      <div className="side__scroll">
+      <div className="side__bottom">
         <button
-          className={`side__pl${route.name === 'profile' ? ' side__pl--on' : ''}`}
-          onClick={() => navigate(href.profile)}
+          className={`nav__item nav__item--plain${user.amLink ? ' nav__item--linked' : ''}`}
+          onClick={() => uiStore.openModal({ type: 'appleMusic' })}
+          title={rail ? '平台连接' : undefined}
         >
-          <span className="side__plcover side__plcover--liked">
-            <IconHeart size={17} filled />
-          </span>
-          <span className="side__pltext">
-            <span className="side__plname">我喜欢的音乐</span>
-            <span className="side__plsub">已收藏 · {profile.liked.length} 首</span>
-          </span>
+          <IconApple size={19} />
+          {!rail ? (
+            <>
+              <span className="nav__label">平台连接</span>
+              <span className={`side__status${user.amLink ? ' side__status--on' : ''}`}>
+                {user.amLink ? '已连接' : '未连接'}
+              </span>
+            </>
+          ) : null}
         </button>
-
-        {user.playlists.map((pl) => (
-          <button
-            key={pl.id}
-            className={`side__pl${route.name === 'playlist' && route.id === pl.id ? ' side__pl--on' : ''}`}
-            onClick={() => navigate(href.playlist(pl.id))}
-          >
-            <PlaylistCover tracks={pl.tracks} />
-            <span className="side__pltext">
-              <span className="side__plname">{toSimplified(pl.name)}</span>
-              <span className="side__plsub">歌单 · {pl.tracks.length} 首</span>
+        <button
+          className={`usercard${active === 'profile' ? ' usercard--on' : ''}`}
+          onClick={() => navigate(href.profile)}
+          aria-label="个人中心"
+          title={rail ? '个人中心' : undefined}
+        >
+          <UserAvatar size={32} />
+          {!rail ? (
+            <span className="usercard__texts">
+              <span className="usercard__name">{toSimplified(user.settings.displayName)}</span>
+              <span className="usercard__sub">个人中心</span>
             </span>
-          </button>
-        ))}
-
-        {user.playlists.length === 0 ? (
-          <div style={{ padding: '10px 12px', fontSize: 'calc(12px * var(--fs))', color: 'var(--text-3)', lineHeight: 1.8 }} className="side__pltext">
-            链接 Apple Music 导入歌单，开启基于歌单的推荐。
-          </div>
-        ) : null}
-      </div>
-
-      <button
-        className="nav__item"
-        onClick={() => uiStore.openModal({ type: 'appleMusic' })}
-      >
-        <IconApple size={18} />
-        <span className="nav__label">链接 Apple Music</span>
-      </button>
-      <button
-        className={`nav__item${route.name === 'profile' ? ' nav__item--on' : ''}`}
-        onClick={() => navigate(href.profile)}
-      >
-        <IconUser size={18} />
-        <span className="nav__label">我的</span>
-      </button>
-      <button
-        className={`nav__item${route.name === 'settings' ? ' nav__item--on' : ''}`}
-        onClick={() => navigate(href.settings)}
-      >
-        <IconSettings size={18} />
-        <span className="nav__label">设置</span>
-      </button>
-      <div className="side__foot">
-        30 秒官方试听 · 歌词来自 LRCLIB<br />
-        数据仅存本机
+          ) : null}
+        </button>
+        <button
+          className={`nav__item${active === 'settings' ? ' nav__item--on' : ''}`}
+          onClick={() => navigate(href.settings)}
+          title={rail ? '设置' : undefined}
+        >
+          <IconSettings size={19} />
+          {!rail ? <span className="nav__label">设置</span> : null}
+        </button>
       </div>
     </aside>
   )
 }
 
-/* ── 用户头像（设置头像后显示图片，否则首字母占位） ───── */
+/* ── 用户头像 ─────────────────────────────────────────── */
 
-export function UserAvatar({ size = 32, className = '' }: { size?: number; className?: string }) {
+export function UserAvatar({ size = 38, className = '' }: { size?: number; className?: string }) {
   const user = useUser()
   const letter = (user.settings.displayName || 'E').slice(0, 1).toUpperCase()
   if (user.settings.avatar) {
@@ -198,15 +228,23 @@ export function TopBar({ title, scrolled }: { title: string; scrolled: boolean }
           <IconChevronRight size={17} />
         </button>
       </div>
-      <span className="topbar__title">{title}</span>
+
+      <button className="topbar__search" onClick={() => uiStore.openSearch()} aria-label="全局搜索">
+        <IconSearch size={16} />
+        <span className="topbar__searchtext">搜索歌曲、歌手、专辑、流派</span>
+        <span className="topbar__kbd">/</span>
+      </button>
+
       <div className="topbar__spacer" />
+      <span className="topbar__title">{title}</span>
 
       <button
         className="iconbtn"
         aria-label="切换主题"
         onClick={() => userStore.setSettings({ theme: resolved === 'dark' ? 'light' : 'dark' })}
+        title={resolved === 'dark' ? '切换到浅色' : '切换到深色'}
       >
-        {resolved === 'dark' ? <IconSun size={17} /> : <IconMoon size={17} />}
+        {resolved === 'dark' ? <IconSun size={20} /> : <IconMoon size={20} />}
       </button>
 
       <div style={{ position: 'relative' }} ref={ref}>
@@ -227,11 +265,7 @@ export function TopBar({ title, scrolled }: { title: string; scrolled: boolean }
             <div className="menu__sep" />
             <div className="menu__label">外观</div>
             {(['dark', 'light', 'system'] as const).map((t) => (
-              <button
-                key={t}
-                className="menu__item"
-                onClick={() => userStore.setSettings({ theme: t })}
-              >
+              <button key={t} className="menu__item" onClick={() => userStore.setSettings({ theme: t })}>
                 {t === 'dark' ? <IconMoon size={16} /> : t === 'light' ? <IconSun size={16} /> : <IconSettings size={16} />}
                 <span style={{ flex: 1 }}>{t === 'dark' ? '深色' : t === 'light' ? '浅色' : '跟随系统'}</span>
                 {theme === t ? <IconCheck size={15} /> : null}
@@ -247,18 +281,17 @@ export function TopBar({ title, scrolled }: { title: string; scrolled: boolean }
 /* ── 移动端底部导航 ───────────────────────────────────── */
 
 export function MobileTabBar({ route }: { route: Route }) {
+  const active = navIdOf(route)
+  // 底部四栏：首页 / 探索 / 智能电台 / 我的。
+  // 画像、收藏、歌单、关注、设置与平台连接都收进「我的」。
   const tabs = [
-    { id: 'home', label: '推荐', icon: IconHome, to: href.home },
-    { id: 'playlists', label: '歌单', icon: IconLibrary, to: href.playlists },
-    { id: 'persona', label: '画像', icon: IconSparkle, to: href.persona },
+    { id: 'home', label: '首页', icon: IconHome, to: href.home },
+    { id: 'explore', label: '探索', icon: IconCompass, to: href.explore() },
+    { id: 'radio', label: '智能电台', icon: IconRadio, to: href.radio },
     { id: 'profile', label: '我的', icon: IconUser, to: href.profile },
   ]
-  const activeId =
-    route.name === 'playlist'
-      ? 'playlists'
-      : route.name === 'settings'
-        ? 'profile'
-        : route.name
+  const MINE = new Set(['profile', 'liked', 'recent', 'artists', 'playlists', 'playlist', 'settings', 'persona', 'prefs'])
+  const activeId = MINE.has(active) ? 'profile' : active === 'search' || active === 'ai' ? '' : active
 
   return (
     <nav className="mobilebar">
@@ -286,9 +319,25 @@ export function MobileTabBar({ route }: { route: Route }) {
 export function MiniPlayer() {
   const ps = usePlayer()
   const track = ps.current
+  // 上滑进入全屏、左右滑动切歌；点击等价入口保留（上滑不是唯一方式）
+  const swipe = useSwipe({
+    onUp: () => uiStore.openPlayer(),
+    onTap: () => uiStore.openPlayer(),
+    onLeft: () => player.next(),
+    onRight: () => player.prev(),
+    threshold: 34,
+  })
   if (!track) return null
   return (
-    <div className="miniplayer" onClick={() => uiStore.openPlayer()}>
+    <div
+      className="miniplayer"
+      aria-label="迷你播放器：点击或上滑进入全屏，左右滑动切歌"
+      onPointerDown={swipe.onPointerDown}
+      onPointerMove={swipe.onPointerMove}
+      onPointerUp={swipe.onPointerUp}
+      onPointerCancel={swipe.onPointerCancel}
+      onClick={swipe.guardClick(() => uiStore.openPlayer())}
+    >
       <div className="miniplayer__art">
         <img src={artwork(track.art, 120)} alt="" />
       </div>

@@ -108,6 +108,18 @@ export function genreLabel(raw: string | undefined): string {
   return simplify(raw)
 }
 
+/**
+ * 不作为「流派」展示的取值：
+ * 健身训练属于使用场景（见 lib/scenes 的「运动」），其他 / 语言类是聚合桶。
+ * 曲库数据保留原值，只在流派选择、探索与搜索的流派分类里排除。
+ */
+const NON_GENRE = new Set(['健身训练', '其他', '语言类'])
+
+export function isSelectableGenre(genre: string | undefined): boolean {
+  if (!genre) return false
+  return !NON_GENRE.has(genre) && !NON_GENRE.has(genreLabel(genre))
+}
+
 export function genreFamily(raw: string | undefined): string {
   if (!raw) return 'other'
   const text = (genreLabel(raw) + ' ' + raw).toLowerCase()
@@ -147,6 +159,19 @@ export function formatDuration(ms: number): string {
 
 export function formatYear(y: number): string {
   return y ? String(y) : '—'
+}
+
+/** 取不重复的封面（同一专辑的曲目会共用封面），用于歌单拼贴 */
+export function uniqueArtwork(tracks: { art: string }[], size = 150, n = 4): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const t of tracks) {
+    if (!t.art || seen.has(t.art)) continue
+    seen.add(t.art)
+    out.push(artwork(t.art, size))
+    if (out.length >= n) break
+  }
+  return out
 }
 
 /** 把 400x400 封面换成指定尺寸，减少首屏流量 */

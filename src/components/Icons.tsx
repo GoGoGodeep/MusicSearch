@@ -212,6 +212,13 @@ export const IconChevronRight = (p: P) => (
   </S>
 )
 
+export const IconUpload = (p: P) => (
+  <S {...p}>
+    <path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" />
+    <path d="M4.5 18.5v1a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-1" />
+  </S>
+)
+
 export const IconDownload = (p: P) => (
   <S {...p}>
     <path d="M12 3.5V15M7.5 10.5 12 15l4.5-4.5" />
@@ -303,6 +310,14 @@ export const IconList = (p: P) => (
     <circle cx="4" cy="6" r="1" fill="currentColor" strokeWidth={0} />
     <circle cx="4" cy="12" r="1" fill="currentColor" strokeWidth={0} />
     <circle cx="4" cy="18" r="1" fill="currentColor" strokeWidth={0} />
+  </S>
+)
+
+export const IconPanelLeft = (p: P) => (
+  <S {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+    <path d="M9.5 4.5v15" />
+    <path d="M6.2 9.2h.6M6.2 12h.6M6.2 14.8h.6" />
   </S>
 )
 

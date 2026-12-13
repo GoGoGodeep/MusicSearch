@@ -27,8 +27,9 @@ export interface PlayerState {
 
 type Listener = () => void
 
+/** 5 秒内主动切歌才算「跳过」；试听到 82% 视为完成 */
 const COMPLETE_RATIO = 0.82
-const SKIP_RATIO = 0.18
+const SKIP_MS = 5000
 
 class PlayerController {
   private audio: HTMLAudioElement
@@ -55,9 +56,13 @@ class PlayerController {
 
   private listeners = new Set<Listener>()
   private reported: Set<string> = new Set()
-  private onFeedback: ((track: Track, kind: 'complete' | 'skip', ratio: number) => void) | null = null
+  private onFeedback:
+    | ((track: Track, kind: 'complete' | 'skip', ratio: number, extra: { ms: number; auto: boolean }) => void)
+    | null = null
   private onAutoplay: ((last: Track) => void) | null = null
   private shuffleOrder: number[] = []
+  /** 加载失败标记：网络中断导致的提前结束不计跳过 */
+  private loadFailed = false
 
   constructor() {
     this.audio = new Audio()
@@ -66,6 +71,7 @@ class PlayerController {
     this.audio.volume = this.state.volume
 
     this.audio.addEventListener('loadedmetadata', () => {
+      this.loadFailed = false
       this.patch({ duration: Number.isFinite(this.audio.duration) ? this.audio.duration : 30 })
     })
     this.audio.addEventListener('timeupdate', () => {
@@ -84,6 +90,7 @@ class PlayerController {
       this.next(true)
     })
     this.audio.addEventListener('error', () => {
+      this.loadFailed = true
       this.patch({ playing: false, error: '该曲目试听暂不可用' })
     })
   }
@@ -95,7 +102,9 @@ class PlayerController {
     return () => this.listeners.delete(fn)
   }
 
-  setFeedbackHandler(fn: (track: Track, kind: 'complete' | 'skip', ratio: number) => void) {
+  setFeedbackHandler(
+    fn: ((track: Track, kind: 'complete' | 'skip', ratio: number, extra: { ms: number; auto: boolean }) => void) | null
+  ) {
     this.onFeedback = fn
   }
 
@@ -113,13 +122,25 @@ class PlayerController {
     this.listeners.forEach((l) => l())
   }
 
-  private commitFeedback(kind: 'complete' | 'skip', ratio: number) {
+  private commitFeedback(kind: 'complete' | 'skip', ratio: number, auto = false) {
     const t = this.state.current
     if (!t) return
+    const ms = Math.round((this.audio.currentTime || 0) * 1000)
     const key = `${t.id}:${kind}:${Math.round(ratio * 10)}`
     if (this.reported.has(key)) return
     this.reported.add(key)
-    this.onFeedback?.(t, kind, ratio)
+    this.onFeedback?.(t, kind, ratio, { ms, auto })
+  }
+
+  /**
+   * 用户主动切走时判定跳过：必须在 5 秒内、且不是加载失败。
+   * 旧实现只看进度比例，导致「网络卡住后自动停」被误记为跳过。
+   */
+  private maybeReportActive(ratio: number) {
+    if (this.loadFailed) return
+    const ms = (this.audio.currentTime || 0) * 1000
+    if (ms > 0 && ms < SKIP_MS) this.commitFeedback('skip', ratio, false)
+    else if (ratio >= COMPLETE_RATIO) this.commitFeedback('complete', ratio, false)
   }
 
   /** 初始化音频分析链路，失败时静默降级为纯播放 */
@@ -165,14 +186,12 @@ class PlayerController {
   }
 
   /** 播放指定曲目；queue 为上下文列表，用于上一首/下一首 */
-  async play(track: Track, queue?: Track[]) {
+  async play(track: Track, queue?: Track[], opts: { auto?: boolean } = {}) {
     const prev = this.state.current
 
-    // 上一首未播到阈值即切换 → 视为跳过
-    if (prev && prev.id !== track.id && this.state.playing) {
-      const ratio = this.state.progress
-      if (ratio > 0.03 && ratio < SKIP_RATIO) this.commitFeedback('skip', ratio)
-      else if (ratio >= COMPLETE_RATIO) this.commitFeedback('complete', ratio)
+    // 上一首未播到阈值即切换 → 视为跳过（仅限用户主动切歌，且不在 5 秒后）
+    if (prev && prev.id !== track.id && this.state.playing && !opts.auto) {
+      this.maybeReportActive(this.state.progress)
     }
 
     let nextQueue = queue && queue.length ? queue : this.state.queue
@@ -223,10 +242,9 @@ class PlayerController {
   next(auto = false) {
     const { queue, index, shuffle, repeat, current } = this.state
     if (!queue.length) return
-    if (!auto) {
-      const ratio = this.state.progress
-      if (ratio > 0.03 && ratio < SKIP_RATIO) this.commitFeedback('skip', ratio)
-      else if (ratio >= COMPLETE_RATIO) this.commitFeedback('complete', ratio)
+    // 自动切歌不算跳过；只有用户主动点「下一首」才计入
+    if (!auto && !this.loadFailed) {
+      this.maybeReportActive(this.state.progress)
     }
 
     // 顺序播放到队列末尾：按循环 / 自动续播设置处理
@@ -271,6 +289,20 @@ class PlayerController {
     if (!Number.isFinite(d) || d <= 0) return
     this.audio.currentTime = Math.max(0, Math.min(d - 0.05, ratio * d))
     this.patch({ progress: ratio })
+  }
+
+  /** 相对快进 / 快退（秒），供键盘左右键使用 */
+  seekBy(deltaSec: number) {
+    const d = this.audio.duration
+    if (!Number.isFinite(d) || d <= 0 || !this.state.current) return
+    const next = Math.max(0, Math.min(d - 0.05, this.audio.currentTime + deltaSec))
+    this.audio.currentTime = next
+    this.patch({ progress: next / d })
+  }
+
+  /** 相对调整音量，供键盘上下键使用 */
+  setVolumeBy(delta: number) {
+    this.setVolume(this.state.volume + delta)
   }
 
   setVolume(v: number) {
