@@ -214,7 +214,7 @@ await check('曲目菜单包含类似 / 电台 / 为什么推荐 / 减少 / 屏�
   await page.evaluate(() => document.querySelector('.pickcard__actions .iconbtn[aria-label="更多操作"]')?.click())
   await sleep(400)
   const items = await texts('.menu__item')
-  const need = ['多推荐类似歌曲', '开启歌曲电台', '为什么推荐', '减少此类推荐', '不喜欢此曲目', '不再推荐该歌手']
+  const need = ['多推荐类似歌曲', '开启歌曲电台', '为什么推荐', '减少此类推荐', '不喜欢这首歌', '不再推荐该歌手']
   const missing = need.filter((n) => !items.some((t) => t.includes(n)))
   return { ok: missing.length === 0, extra: missing.join(' / ') || `${items.length} 项` }
 })

@@ -692,23 +692,8 @@ export function editorialCollections(cat: Catalog, taste: TasteVector, limit = 4
     )
   }
 
-  const classics = [...cat.tracks].filter((t) => t.y > 0 && t.y <= 2005).sort((a, b) => b.pop - a.pop).slice(0, 30)
-  if (classics.length >= 8) {
-    out.push(
-      toCollection({
-        id: 'ed-classic',
-        name: '2005 年以前',
-        desc: `${classics.length} 首 · 年代切片`,
-        reason: '按发行年代切片，与你的年代亲和度对照使用',
-        source: 'editorial',
-        kindLabel: '编辑精选',
-        genre: '',
-        tracks: classics,
-        taste,
-      })
-    )
-  }
-
+  // v16：删除「2005 年以前」年代切片。年代线索已由「经典」数据模块与 NL 搜索的 era 条件承担，
+  // 这里只保留三条不掺个人偏好的规则切片（热榜 / 新发行 / 低频好曲）。
   return out.slice(0, limit)
 }
 

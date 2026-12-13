@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Track } from '../lib/types'
 import { player } from '../lib/audio'
 import { profileStore } from '../lib/profile'
@@ -83,8 +83,10 @@ export function openTrackMenu(
 ) {
   e.stopPropagation()
   e.preventDefault()
+  // 这里只记住锚点；真正的落点由 TrackMenu 量出菜单高度后再夹取，
+  // 否则写死 480 的预留高度会让菜单底部（外部服务搜索、不喜欢、屏蔽歌手）被视窗裁掉。
   const x = Math.max(8, Math.min(e.clientX, window.innerWidth - 260))
-  const y = Math.max(8, Math.min(e.clientY, window.innerHeight - 480))
+  const y = Math.max(8, e.clientY)
   menuState = { x, y, track, queue, onRemove }
   notifyMenu()
 }
@@ -102,6 +104,27 @@ function subscribeMenu(fn: () => void) {
 export function TrackMenu() {
   const state = useSyncExternalStore(subscribeMenu, () => menuState)
   const ref = useRef<HTMLDivElement>(null)
+  /** 量出真实尺寸后的落点；未量出前先隐藏，避免出现在错误位置再跳一次 */
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+
+  /**
+   * 菜单条目较多（新增「不喜欢这首歌」后已接近满屏），必须在挂载后按实际边框尺寸夹取落点：
+   * 上下各留 8px，超出视窗的部分交给 .menu 的 max-height + 内部滚动，保证底部条目始终可达。
+   */
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!state || !el) {
+      setPos(null)
+      return
+    }
+    const pad = 8
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    setPos({
+      left: Math.max(pad, Math.min(state.x, window.innerWidth - w - pad)),
+      top: Math.max(pad, Math.min(state.y, window.innerHeight - h - pad)),
+    })
+  }, [state])
 
   useEffect(() => {
     if (!state) return
@@ -129,7 +152,15 @@ export function TrackMenu() {
   }
 
   return (
-    <div className="menu" style={{ left: state.x, top: state.y }} ref={ref}>
+    <div
+      className="menu"
+      style={{
+        left: pos?.left ?? state.x,
+        top: pos?.top ?? state.y,
+        visibility: pos ? 'visible' : 'hidden',
+      }}
+      ref={ref}
+    >
       <button className="menu__item" onClick={run(() => { player.playNext(track); toast('将在下一首播放') })}>
         <IconNext size={16} /> 下一首播放
       </button>
@@ -139,6 +170,12 @@ export function TrackMenu() {
       <div className="menu__sep" />
       <button className="menu__item" onClick={run(() => toggleLike(track))}>
         <IconHeart size={16} filled={liked} /> {liked ? '从我喜欢的音乐移除' : '添加到我喜欢的音乐'}
+      </button>
+      <button
+        className="menu__item"
+        onClick={run(() => dislikeWithUndo(track, 'menu'))}
+      >
+        <IconClose size={16} /> 不喜欢这首歌
       </button>
       <button
         className="menu__item"
@@ -245,9 +282,6 @@ export function TrackMenu() {
       <div className="menu__sep" />
       <button className="menu__item" onClick={run(() => reduceSimilarWithUndo(track, 'menu'))}>
         <IconChevronDown size={16} /> 减少此类推荐
-      </button>
-      <button className="menu__item" onClick={run(() => dislikeWithUndo(track, 'menu'))}>
-        <IconClose size={16} /> 不喜欢此曲目
       </button>
       <button className="menu__item" onClick={run(() => void blockArtistWithUndo(track, 'menu'))}>
         <IconShield size={16} /> 不再推荐该歌手

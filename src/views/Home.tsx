@@ -168,11 +168,11 @@ export function Home({ lib, cat, profiles }: Props) {
       if (cancelled) return
       const p = profileRef.current
       const next = homeModules(cat, p, p.taste, ctxRef.current, new Set(shownIds), reasons)
-      const seedCollections = similarCollections(cat, p.taste, ctxRef.current, playlistsRef.current, 4)
+      const seedCollections = similarCollections(cat, p.taste, ctxRef.current, playlistsRef.current, 3)
       const liked = likedCollection(cat, p, p.taste, ctxRef.current)
       const similar =
         liked && !seedCollections.some((c) => c.id === liked.id)
-          ? [...seedCollections, liked].slice(0, 4)
+          ? [...seedCollections, liked].slice(0, 3)
           : seedCollections
       const editorial = editorialCollections(cat, p.taste, 4)
       if (!cancelled) {
@@ -295,11 +295,7 @@ export function Home({ lib, cat, profiles }: Props) {
         <div className="emptyline">曲库里暂时没有可推荐的曲目。</div>
       )}
 
-      <Section
-        title="为你推荐"
-        desc={`按听感画像排序 · 候选 ${scene.poolSize} 首 · 队列 ${items.length} 首`}
-        action={stream.length ? <ListActions tracks={stream} compact /> : null}
-      >
+      <Section title="为你推荐" action={stream.length ? <ListActions tracks={stream} compact /> : null}>
         {picks.length ? (
           <div className="pickgrid" key={`picks-${session.reroll}`}>
             {picks.map((item, i) => {
@@ -323,7 +319,7 @@ export function Home({ lib, cat, profiles }: Props) {
       </Section>
 
       {modules.map((m) => (
-        <Section key={m.id} title={m.title} desc={m.desc}>
+        <Section key={m.id} title={m.title}>
           <ShelfRow>
             {m.items.map((it) => (
               <SongCard
@@ -338,14 +334,7 @@ export function Home({ lib, cat, profiles }: Props) {
       ))}
 
       {shelves.similar.length ? (
-        <Section
-          title="相似音乐"
-          desc={
-            user.playlists.some((p) => p.tracks.length >= 4)
-              ? '以你已有的歌单为偏好中心，补齐其中没有的相邻作品'
-              : '以「我喜欢的音乐」为偏好中心生成的相邻歌单'
-          }
-        >
+        <Section title="相似音乐">
           <ShelfRow wide>
             {shelves.similar.map((c) => (
               <RecoPlaylistCard key={c.id} item={c} />
@@ -355,7 +344,7 @@ export function Home({ lib, cat, profiles }: Props) {
       ) : null}
 
       {shelves.editorial.length ? (
-        <Section title="编辑精选" desc="不掺入个人偏好的曲库规则切片，用来校准推荐池的覆盖">
+        <Section title="编辑精选">
           <ShelfRow wide>
             {shelves.editorial.map((c) => (
               <RecoPlaylistCard key={c.id} item={c} />

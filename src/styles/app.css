@@ -10714,3 +10714,208 @@ img.img--failed {
     padding-inline: 0;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   第六轮改版（v16）：去掉说明性小字、放大歌单卡、侧栏改 Dock 磁贴
+   ---------------------------------------------------------------
+   1) 区块标题下不再挂说明行（Home 的「为你推荐 / 相似音乐 / 编辑精选 /
+      数据模块」一律只留标题），标题自己成一组层级；
+   2) 歌单货架卡片放大到三列，正文只留「名称 / 数量 / 推荐理由」，
+      「收藏 / 查看详情」两个文字按钮删除——整卡点击即进详情，
+      收藏能力收进封面左下角的圆形按钮（悬停显示，已收藏时保持常显）；
+   3) 曲目菜单按实测高度夹取落点并把最大高度放到视窗高度内，
+      底部条目（外部服务搜索 / 减少此类推荐 / 不再推荐该歌手）不再被裁掉；
+   4) 侧栏导航改为图标在上、文字在下的两列磁贴，激活态用顶部短横条 + 淡底，
+      接近 Dock 的居中观感。
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 歌单货架：卡片放大一档 ─────────────────────────── */
+
+.shelf--wide {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 26px 22px;
+}
+.shelf--wide .plcard__body {
+  padding: 15px 17px 17px;
+  gap: 5px;
+}
+.shelf--wide .plcard__name {
+  font-size: calc(16px * var(--fs));
+}
+.shelf--wide .plcard__meta {
+  font-size: calc(12px * var(--fs));
+}
+.shelf--wide .plcard__reason {
+  font-size: calc(12px * var(--fs));
+  -webkit-line-clamp: 2;
+}
+.shelf--wide .plcard__cover > img,
+.shelf--wide .plcard__mosaic img {
+  object-position: center;
+}
+@media (max-width: 767px) {
+  .shelf--wide {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px 14px;
+  }
+  .shelf--wide .plcard__name {
+    font-size: calc(14px * var(--fs));
+  }
+}
+
+/* 封面左下角的收藏按钮：与右下角播放键同尺寸、同层级 */
+.plcard__save {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-solid);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 20px rgba(20, 20, 30, 0.14);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.18s, transform 0.18s, color 0.15s, border-color 0.15s;
+}
+.plcard:hover .plcard__save,
+.plcard:focus-within .plcard__save,
+.plcard__save--on {
+  opacity: 1;
+  transform: none;
+}
+.plcard__save:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.plcard__save--on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@media (hover: none) {
+  .plcard__save {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── 曲目菜单：按视窗高度收口，底部条目可滚动可达 ─── */
+
+.menu {
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overscroll-behavior: contain;
+}
+
+/* ── 侧栏：图标在上、文字在下的 Dock 磁贴 ───────────── */
+
+@media (min-width: 1024px) {
+  /* 磁贴改成单列后按钮不再需要 232px 的槽位，整条侧栏收到 200px（折叠图标栏仍是 76px） */
+  :root {
+    --sidebar-w: 200px;
+  }
+  .sidebar:not(.sidebar--rail) .side__col {
+    width: 100%;
+  }
+  /* 单列：磁贴只是竖排的 Dock，不并成两列；按钮本身收窄居中，不铺满整条侧栏 */
+  .sidebar:not(.sidebar--rail) .nav__group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 3px;
+  }
+  .sidebar:not(.sidebar--rail) .nav__grouplabel {
+    grid-column: 1 / -1;
+    padding: 12px 0 6px;
+  }
+  .sidebar:not(.sidebar--rail) .nav .nav__item {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 62px;
+    width: min(100%, 128px);
+    padding: 10px 8px 9px;
+    border-radius: 12px;
+    text-align: center;
+  }
+  .sidebar:not(.sidebar--rail) .nav {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* 侧栏收窄后底部三行要跟着收字号，否则「平台连接」会被截断 */
+  .sidebar:not(.sidebar--rail) .side__bottom .nav__item {
+    gap: 10px;
+    padding: 9px 8px;
+    font-size: calc(13px * var(--fs));
+  }
+  .sidebar:not(.sidebar--rail) .side__status {
+    font-size: calc(9.5px * var(--fs));
+    padding: 1px 6px;
+  }
+  .sidebar:not(.sidebar--rail) .nav .nav__item svg {
+    flex: 0 0 auto;
+  }
+  .sidebar:not(.sidebar--rail) .nav .nav__label {
+    font-size: calc(12px * var(--fs));
+    font-weight: 600;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sidebar:not(.sidebar--rail) .nav .nav__labelwrap {
+    justify-content: center;
+    gap: 5px;
+  }
+  .sidebar:not(.sidebar--rail) .nav .nav__count {
+    margin-left: 0;
+    font-size: calc(11px * var(--fs));
+    color: var(--text-3);
+  }
+  .sidebar:not(.sidebar--rail) .nav .nav__item--on {
+    background: var(--hover);
+    color: var(--accent);
+  }
+  .sidebar:not(.sidebar--rail) .nav .nav__item--on svg {
+    color: var(--accent);
+  }
+  /* 激活标识从左侧竖条改成顶部短横条（Dock 指示器） */
+  .sidebar:not(.sidebar--rail) .nav .nav__item--on::before {
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--accent);
+    animation: none;
+  }
+  .sidebar:not(.sidebar--rail) .nav .nav__item--on .nav__count {
+    color: var(--accent);
+  }
+}
+
+/* 标签行内块：图标 + 文字 + 计数的组合，磁贴与行内两种排布共用 */
+.nav__labelwrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.nav__labelwrap .nav__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav__labelwrap .nav__count {
+  margin-left: auto;
+}

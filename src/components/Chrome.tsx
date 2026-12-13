@@ -117,8 +117,13 @@ export function Sidebar({ route }: { route: Route }) {
                     aria-current={active === n.id ? 'page' : undefined}
                   >
                     <Icon size={23} />
-                    {!rail ? <span className="nav__label">{n.label}</span> : null}
-                    {!rail && n.count ? <span className="nav__count">{n.count}</span> : null}
+                    {!rail ? (
+                      // 标签与计数收进同一个行内块：磁贴模式下两者一起居中，行内模式下计数仍被推到最右
+                      <span className="nav__labelwrap">
+                        <span className="nav__label">{n.label}</span>
+                        {n.count ? <span className="nav__count">{n.count}</span> : null}
+                      </span>
+                    ) : null}
                   </button>
                 )
               })}

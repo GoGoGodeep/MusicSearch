@@ -239,6 +239,19 @@ export function RecoPlaylistCard({ item, queue }: { item: RecoCollection; queue?
         >
           {playing ? <IconPause size={20} /> : <IconPlay size={20} />}
         </button>
+        {/* v16：卡片正文里的「收藏 / 查看详情」文字按钮已删除——整卡点击即可进详情。
+            收藏能力收进封面上的圆形按钮（鼠标悬停显示，已收藏时常显），不占正文排版。 */}
+        <button
+          className={`plcard__save${saved ? ' plcard__save--on' : ''}`}
+          aria-label={saved ? '已收藏为歌单' : '收藏为歌单'}
+          title={saved ? '已收藏为歌单' : '收藏为歌单'}
+          onClick={(e) => {
+            e.stopPropagation()
+            save()
+          }}
+        >
+          {saved ? <IconCheck size={16} /> : <IconPlus size={16} />}
+        </button>
       </div>
       <div className="plcard__body">
         <div className="plcard__name" title={toSimplified(item.name)}>
@@ -248,27 +261,6 @@ export function RecoPlaylistCard({ item, queue }: { item: RecoCollection; queue?
           {tracks.length} 首{item.genre ? ` · ${genreLabel(item.genre)}` : ''}
         </div>
         <div className="plcard__reason">{toSimplified(item.reason)}</div>
-        <div className="plcard__actions">
-          <button
-            className="plcard__act"
-            onClick={(e) => {
-              e.stopPropagation()
-              save()
-            }}
-          >
-            {saved ? <IconCheck size={13} /> : <IconPlus size={13} />}
-            {saved ? '已收藏' : '收藏'}
-          </button>
-          <button
-            className="plcard__act"
-            onClick={(e) => {
-              e.stopPropagation()
-              open()
-            }}
-          >
-            查看详情
-          </button>
-        </div>
       </div>
     </article>
   )
