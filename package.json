@@ -1,0 +1,37 @@
+{
+  "name": "echo-taste",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Echo — 个性化音乐推荐引擎",
+  "scripts": {
+    "dev": "concurrently -n web,api -c cyan,magenta \"vite\" \"node server/index.js\"",
+    "dev:web": "vite",
+    "dev:api": "node server/index.js",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "start": "node server/index.js",
+    "bridge": "node scripts/bridge.mjs",
+    "serve": "npm run build && node server/index.js",
+    "collect": "node server/build-library.js && node server/refine.js"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "express": "^4.21.2",
+    "opencc-js": "^1.4.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^6.0.7"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "concurrently": "^9.1.2",
+    "puppeteer-core": "^26.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

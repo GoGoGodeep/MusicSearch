@@ -1,0 +1,18 @@
+# 依赖
+node_modules/
+
+# 系统文件
+.DS_Store
+
+# 本地运行时数据（含访问令牌与临时隧道地址）
+data/bridge-token.txt
+data/bridge-url.txt
+
+# 本地备份与工作台元数据
+.backup/
+.workbuddy/
+.wbapp_*.genie
+
+# 日志
+*.log
+npm-debug.log*
