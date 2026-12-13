@@ -117,7 +117,7 @@ await check('向导返回保留已选流派', async () => {
 })
 
 await check('走到最后一步完成设置并进入首页', async () => {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 4; i++) {
     await page.click('.prefwizard__nav .btn--primary')
     await sleep(220)
   }
@@ -129,15 +129,19 @@ await check('走到最后一步完成设置并进入首页', async () => {
   }
 })
 
-await check('首页结构：主视觉 / 6 张精选 / 7 个场景 / 猜你喜欢', async () => {
+await check('首页结构：主视觉 / 6 张推荐 / 无场景栏与猜你喜欢', async () => {
   const r = await page.evaluate(() => ({
     hero: !!document.querySelector('.hero2__title'),
     picks: document.querySelectorAll('.pickcard').length,
     scenes: document.querySelectorAll('.scenebar__chip').length,
-    rows: document.querySelectorAll('.row').length,
+    explorectrl: document.querySelectorAll('.explorectrl__btn').length,
+    guess: [...document.querySelectorAll('.section__title')].some((n) => /猜你喜欢/.test(n.textContent || '')),
     overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
   }))
-  return { ok: r.hero && r.picks >= 5 && r.scenes === 7 && r.rows >= 5 && !r.overflow, extra: JSON.stringify(r) }
+  return {
+    ok: r.hero && r.picks === 6 && r.scenes === 0 && r.explorectrl === 0 && !r.guess && !r.overflow,
+    extra: JSON.stringify(r),
+  }
 })
 
 await shot('qa-02-home.png')
@@ -188,6 +192,8 @@ await check('播放栏收藏写入档案', async () => {
 })
 
 await check('新建歌单并收录曲目', async () => {
+  await go('#/liked')
+  await sleep(600)
   await page.hover('.row')
   await sleep(250)
   await page.evaluate(() => document.querySelector('.row__more')?.click())
@@ -304,55 +310,47 @@ await check('切歌后队列指针前进', async () => {
   return { ok: t1 !== t2, extra: `${t1} -> ${t2}` }
 })
 
-/* ── 6. 场景与心情 ─────────────────────────────────── */
+/* ── 6. 只剩一个推荐入口 ───────────────────────────── */
+
 await go('#/home')
-await check('场景栏切换刷新精选且标注候选量', async () => {
-  const firstTitle = await page.$eval('.pickcard__title', (n) => n.textContent)
+await check('首页只有一个推荐入口，换一批会换掉整批曲目', async () => {
+  const first = await page.$$eval('.pickcard__title', (ns) => ns.map((n) => n.textContent))
   await page.evaluate(() => {
-    const chips = [...document.querySelectorAll('.scenebar__chip')]
-    chips.find((c) => c.textContent.trim() === '专注')?.click()
+    const btn = [...document.querySelectorAll('.hero2__actions .btn')].find((n) => /换一批/.test(n.textContent || ''))
+    btn?.click()
   })
   await sleep(1500)
-  const on = await page.evaluate(() => document.querySelector('.scenebar__chip--on')?.textContent?.trim())
-  const desc = await page.$eval('.section__desc', (n) => n.textContent)
-  const secondTitle = await page.$eval('.pickcard__title', (n) => n.textContent)
-  return {
-    ok: on === '专注' && desc.includes('候选'),
-    extra: `${on} · ${firstTitle} -> ${secondTitle}`,
-  }
+  const second = await page.$$eval('.pickcard__title', (ns) => ns.map((n) => n.textContent))
+  const only = await page.evaluate(() => {
+    const t = [...document.querySelectorAll('.section__title')].map((n) => n.textContent.trim())
+    return t[0] === '为你推荐'
+  })
+  return { ok: only && first.join() !== second.join(), extra: `${first[0]} -> ${second[0]}` }
 })
 
-await check('会话心情只写 sessionStorage，不改口味档案', async () => {
-  await page.click('.moodmenu__btn')
-  await page.waitForSelector('.moodmenu__pop')
-  await page.evaluate(() => {
-    const item = [...document.querySelectorAll('.moodmenu__pop .menu__item')].find((n) => n.textContent.includes('安静'))
-    item?.click()
-  })
+await check('点击收藏后推荐批次不重排，播放进度不重置', async () => {
+  await page.click('.pickcard__cover')
+  await sleep(2500)
+  const before = await page.$$eval('.pickcard__title', (ns) => ns.map((n) => n.textContent))
+  const t1 = await timeSec()
+  await page.hover('.pickcard__cover')
+  await sleep(300)
+  await page.evaluate(() => document.querySelector('.pickcard .iconbtn')?.click())
   await sleep(1200)
-  const tag = await page.evaluate(() => document.querySelector('.hero2__tag')?.textContent)
-  const session = await page.evaluate(() => JSON.parse(sessionStorage.getItem('echo.session.v1') || 'null'))
-  const rawProfile = await page.evaluate(() => localStorage.getItem('echo.profile.v2') || '')
+  const after = await page.$$eval('.pickcard__title', (ns) => ns.map((n) => n.textContent))
+  const t2 = await timeSec()
   return {
-    ok: tag === '安静' && session?.mood === 'calm' && !rawProfile.includes('"mood"'),
-    extra: `${tag} / session=${session?.mood}`,
+    ok: before.join() === after.join() && t2 >= t1,
+    extra: `${before.length} 张不变 · ${t1}s -> ${t2}s`,
   }
 })
 
 /* ── 7. 新页面 ─────────────────────────────────────── */
 await go('#/explore')
-await check('音乐探索：流派可选并出列表，健身训练不在流派内', async () => {
-  const genres = await texts('.gendercard__name')
-  await page.click('.gendercard')
-  await sleep(1500)
-  const rows = await page.$$eval('.row', (n) => n.length)
-  return {
-    ok: !genres.includes('健身训练') && !genres.includes('其他') && rows > 0 && genres.length > 10,
-    extra: `${genres.length} 个流派 / ${rows} 行`,
-  }
+await check('旧「音乐探索」地址回落到首页', async () => {
+  const hero = await page.$('.hero2__title')
+  return { ok: !!hero, extra: 'echo 首页' }
 })
-
-await shot('qa-04-explore.png')
 
 await go('#/radio')
 await check('智能电台生成真实队列并播放', async () => {
@@ -379,16 +377,12 @@ await check('最近播放页有记录', async () => {
 })
 
 await go('#/artists')
-await check('关注歌手页可关注并持久化', async () => {
-  const cards = await page.$$eval('.artistcard', (n) => n.length)
-  if (cards === 0) return { ok: false, extra: '没有歌手卡片' }
-  await page.evaluate(() => {
-    const btn = document.querySelector('.artistcard__acts .iconbtn[aria-label="关注歌手"]')
-    btn?.click()
-  })
-  await sleep(500)
-  const u = await userState()
-  return { ok: u.followed.length >= 1 && cards > 0, extra: `${cards} 位歌手 / 关注 ${u.followed.length}` }
+await check('旧「关注歌手」地址回落到首页，关注入口已移除', async () => {
+  const r = await page.evaluate(() => ({
+    hero: !!document.querySelector('.hero2__title'),
+    nav: [...document.querySelectorAll('.sidebar .nav__label')].map((n) => n.textContent),
+  }))
+  return { ok: r.hero && !r.nav.some((x) => /关注歌手/.test(x || '')), extra: r.nav.join(' / ') }
 })
 
 await go('#/playlists')
@@ -465,6 +459,8 @@ await check('窄屏无横向溢出，底栏不遮挡最后一行', async () => {
 await shot('qa-05-mobile.png')
 
 await check('触屏宽度下关键操作可点（收藏/更多常显）', async () => {
+  await go('#/liked')
+  await sleep(500)
   const ops = await page.evaluate(() => {
     const row = document.querySelector('.row')
     if (!row) return { like: 0, more: 0 }
@@ -480,7 +476,7 @@ await check('触屏宽度下关键操作可点（收藏/更多常显）', async 
 /* ── 8b. 歌曲菜单 / 导出 / 歌词校准 ───────────────── */
 
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 })
-await go('#/home')
+await go('#/liked')
 
 await check('歌曲菜单提供复制、导出与外部搜索', async () => {
   if (!(await page.$('.row'))) return { ok: false, extra: '没有曲目行' }

@@ -1,16 +1,14 @@
 /**
  * 智能电台
  * ---------------------------------------------------------------
- * 电台全部由真实种子生成：当前播放、我的口味、收藏、画像里的高权重流派、
- * 会话心情。每张卡片标注真实起点与曲目数；播放后队列末尾仍会按相似度续播。
+ * 只保留两条队列：以当前播放的曲目为起点，以及按我的口味连续推荐。
+ * 每张卡片标注真实起点与曲目数；队列播完后仍会按相似度自动续播。
  */
 import { useMemo } from 'react'
 import type { Library, Track } from '../lib/types'
 import type { Catalog } from '../lib/catalog'
-import { MOOD_PRESETS, playlistRadio, prefsOf, radioFrom, recommend } from '../lib/engine'
+import { radioFrom, recommend } from '../lib/engine'
 import { makeCtx, dayKey } from '../lib/reco'
-import { sceneTaste } from '../lib/scenes'
-import { useSession } from '../lib/session'
 import { useProfile, usePlayer, toast } from '../lib/hooks'
 import { useUser, userStore } from '../lib/userstore'
 import { playAll } from '../lib/playback'
@@ -18,7 +16,7 @@ import { artwork, genreLabel, uniqueArtwork } from '../lib/genres'
 import { toSimplified } from '../lib/simplify'
 import { Section } from '../components/Cards'
 import { Empty } from '../components/States'
-import { IconRadio, IconPlay, IconPause, IconSparkle, IconHeart, IconCompass, IconClock } from '../components/Icons'
+import { IconRadio, IconPlay, IconPause, IconSparkle, IconCompass, IconClock, IconHeart } from '../components/Icons'
 
 interface Station {
   id: string
@@ -33,7 +31,6 @@ export function Radio({ lib, cat }: { lib: Library; cat: Catalog }) {
   const profile = useProfile()
   const user = useUser()
   const ps = usePlayer()
-  const session = useSession()
 
   const recentTracks = useMemo(
     () => profile.recent.map((id) => cat.byId.get(id)).filter((t): t is Track => !!t),
@@ -81,65 +78,8 @@ export function Radio({ lib, cat }: { lib: Library; cat: Catalog }) {
       })
     }
 
-    const likedSeeds = (profile.likedTracks || []).filter((t) => t.id)
-    if (likedSeeds.length >= 4) {
-      const items = playlistRadio(likedSeeds.slice(0, 12), lib.tracks, 30, ctx, prefsOf(profile.taste))
-      if (items.length >= 6) {
-        out.push({
-          id: 'liked',
-          title: '收藏电台',
-          seed: `起点：收藏的 ${Math.min(12, likedSeeds.length)} 首`,
-          desc: `聚合收藏的听感，补齐其中还没有的作品，共 ${items.length} 首`,
-          tracks: items.map((i) => i.track),
-          art: uniqueArtwork(items.map((i) => i.track), 150, 4),
-        })
-      }
-    }
-
-    const topGenres = Object.entries(profile.taste.genres)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 2)
-    for (const [g] of topGenres) {
-      const pool = cat.tracks.filter((t) => t.cg === g)
-      if (pool.length < 20) continue
-      const items = recommend(pool, profile.taste, {
-        limit: 28,
-        ctx: { ...ctx, seed: 43 },
-        sharpness: 0.7,
-      })
-      if (items.length < 8) continue
-      out.push({
-        id: `genre-${g}`,
-        title: `${genreLabel(g)}电台`,
-        seed: `起点：${genreLabel(g)} · ${pool.length} 首样本`,
-        desc: `把 ${genreLabel(g)} 里与你听感最近的曲目连成一条队列，共 ${items.length} 首`,
-        tracks: items.map((i) => i.track),
-        art: uniqueArtwork(items.map((i) => i.track), 150, 4),
-      })
-    }
-
-    if (session.mood) {
-      const preset = MOOD_PRESETS.find((m) => m.id === session.mood)
-      const target = sceneTaste(profile.taste, 'foryou', session.mood)
-      const items = recommend(lib.tracks, target, {
-        limit: 28,
-        ctx: { ...ctx, seed: 47 },
-        sharpness: 0.5,
-      })
-      if (preset && items.length >= 8) {
-        out.push({
-          id: 'mood',
-          title: `${preset.label}电台`,
-          seed: `会话心情：${preset.label}（${preset.hint}）`,
-          desc: `本次浏览有效，只在会话内影响排序，共 ${items.length} 首`,
-          tracks: items.map((i) => i.track),
-          art: uniqueArtwork(items.map((i) => i.track), 150, 4),
-        })
-      }
-    }
-
     return out
-  }, [lib.tracks, cat.tracks, ctx, profile.taste, profile.likedTracks, ps.current, session.mood])
+  }, [lib.tracks, cat.tracks, ctx, profile.taste, ps.current])
 
   const day = dayKey()
 
@@ -150,10 +90,10 @@ export function Radio({ lib, cat }: { lib: Library; cat: Catalog }) {
           <div className="pagehead__eyebrow">发现 · 智能电台</div>
           <h1 className="pagehead__title">智能电台</h1>
           <p className="pagehead__desc">
-            每条电台都是一个真实队列：起点、候选池与曲目数都写在卡片上。队列播完后按相似度自动续播。
+            两条队列：一条从正在播放的曲目长出来，一条按你的口味连续推荐。播完后按相似度自动续播。
           </p>
           <div className="pagehead__meta">
-            <span>{stations.length} 条可用电台</span>
+            <span>{stations.length} 条队列</span>
             <span className="pagehead__sep" />
             <span>{day} 的批次</span>
           </div>

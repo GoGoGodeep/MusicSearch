@@ -201,6 +201,27 @@ class PlayerController {
       index = 0
     }
 
+    /**
+     * 同一首已经在播放器里：只更新队列位置并继续播放，不重设 src。
+     * 重设 src 会把进度打回 0，让「点一下卡片/按钮」变成歌曲重新加载。
+     * 只有真正播完（或加载失败）时才回到开头。
+     */
+    if (prev && prev.id === track.id && !this.loadFailed && this.audio.readyState > 0) {
+      this.patch({ queue: nextQueue, index })
+      const d = this.audio.duration
+      if (this.audio.ended || (Number.isFinite(d) && d > 0 && this.audio.currentTime >= d - 0.3)) {
+        this.audio.currentTime = 0
+        this.patch({ progress: 0 })
+      }
+      if (!this.audio.paused) return
+      try {
+        await this.audio.play()
+      } catch {
+        this.patch({ playing: false, error: '点击播放继续' })
+      }
+      return
+    }
+
     this.reported.clear()
     this.patch({ current: track, queue: nextQueue, index, progress: 0, duration: 0, error: null })
 

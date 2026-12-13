@@ -1,8 +1,8 @@
 /**
  * 应用外壳
  * ---------------------------------------------------------------
- * 侧栏：发现（首页推荐 / 音乐探索 / 智能电台 / 听感画像）
- *       音乐库（收藏 / 最近播放 / 歌单 / 关注歌手）
+ * 侧栏：发现（首页推荐 / 智能电台 / 听感画像）
+ *       音乐库（收藏 / 最近播放 / 歌单）
  *       底部（平台连接 / 个人中心 / 设置）
  * 桌面侧栏可折叠为图标栏；顶栏 64px，保留前进后退、全局搜索、主题与头像。
  */
@@ -20,7 +20,6 @@ import { toSimplified } from '../lib/simplify'
 import {
   IconHome,
   IconSearch,
-  IconCompass,
   IconLibrary,
   IconUser,
   IconHeart,
@@ -62,7 +61,6 @@ export function Sidebar({ route }: { route: Route }) {
       label: '发现',
       items: [
         { id: 'home', label: '首页推荐', icon: IconHome, to: href.home },
-        { id: 'explore', label: '音乐探索', icon: IconCompass, to: href.explore() },
         { id: 'radio', label: '智能电台', icon: IconRadio, to: href.radio },
         { id: 'persona', label: '听感画像', icon: IconSparkle, to: href.persona },
       ],
@@ -73,7 +71,6 @@ export function Sidebar({ route }: { route: Route }) {
         { id: 'liked', label: '收藏', icon: IconHeart, to: href.liked, count: profile.liked.length },
         { id: 'recent', label: '最近播放', icon: IconClock, to: href.recent },
         { id: 'playlists', label: '歌单', icon: IconLibrary, to: href.playlists, count: user.playlists.length },
-        { id: 'artists', label: '关注歌手', icon: IconUser, to: href.artists, count: user.followed.length },
       ],
     },
   ]
@@ -119,7 +116,7 @@ export function Sidebar({ route }: { route: Route }) {
                   title={rail ? n.label : undefined}
                   aria-current={active === n.id ? 'page' : undefined}
                 >
-                  <Icon size={21} />
+                  <Icon size={23} />
                   {!rail ? <span className="nav__label">{n.label}</span> : null}
                   {!rail && n.count ? <span className="nav__count">{n.count}</span> : null}
                 </button>
@@ -135,7 +132,7 @@ export function Sidebar({ route }: { route: Route }) {
           onClick={() => uiStore.openModal({ type: 'appleMusic' })}
           title={rail ? '平台连接' : undefined}
         >
-          <IconApple size={19} />
+          <IconApple size={21} />
           {!rail ? (
             <>
               <span className="nav__label">平台连接</span>
@@ -164,7 +161,7 @@ export function Sidebar({ route }: { route: Route }) {
           onClick={() => navigate(href.settings)}
           title={rail ? '设置' : undefined}
         >
-          <IconSettings size={19} />
+          <IconSettings size={21} />
           {!rail ? <span className="nav__label">设置</span> : null}
         </button>
       </div>
@@ -282,15 +279,15 @@ export function TopBar({ title, scrolled }: { title: string; scrolled: boolean }
 
 export function MobileTabBar({ route }: { route: Route }) {
   const active = navIdOf(route)
-  // 底部四栏：首页 / 探索 / 智能电台 / 我的。
-  // 画像、收藏、歌单、关注、设置与平台连接都收进「我的」。
+  // 底部四栏：首页 / 智能电台 / 歌单 / 我的。
+  // 画像、收藏、设置与平台连接都收进「我的」。
   const tabs = [
     { id: 'home', label: '首页', icon: IconHome, to: href.home },
-    { id: 'explore', label: '探索', icon: IconCompass, to: href.explore() },
     { id: 'radio', label: '智能电台', icon: IconRadio, to: href.radio },
+    { id: 'playlists', label: '歌单', icon: IconLibrary, to: href.playlists },
     { id: 'profile', label: '我的', icon: IconUser, to: href.profile },
   ]
-  const MINE = new Set(['profile', 'liked', 'recent', 'artists', 'playlists', 'playlist', 'settings', 'persona', 'prefs'])
+  const MINE = new Set(['profile', 'liked', 'recent', 'playlists', 'playlist', 'settings', 'persona', 'prefs'])
   const activeId = MINE.has(active) ? 'profile' : active === 'search' || active === 'ai' ? '' : active
 
   return (
@@ -304,7 +301,7 @@ export function MobileTabBar({ route }: { route: Route }) {
               className={`mobilebar__item${activeId === t.id ? ' mobilebar__item--on' : ''}`}
               onClick={() => navigate(t.to)}
             >
-              <Icon size={21} />
+              <Icon size={22} />
               {t.label}
             </button>
           )

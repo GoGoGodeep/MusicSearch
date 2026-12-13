@@ -2,19 +2,14 @@
  * 首次访问与偏好设置
  * ---------------------------------------------------------------
  * 欢迎页三个入口：直接开始探索 / 定制偏好 / 导入已有歌单。
- * 定制流程按「流派 → 歌手 → 歌曲 → 语言地区 → 使用场景 → 心情」分步，
- * 每一步都可跳过、可返回，选择保存在同一份状态里，返回不会丢失。
- * 心情只写入会话状态，不进入口味档案。
+ * 定制流程按「流派 → 歌手 → 歌曲 → 语言地区」分步，每一步都可跳过、可返回，
+ * 选择保存在同一份状态里，返回不会丢失。
+ * 场景与心情步骤已随首页场景栏一并移除，偏好只沉淀成听感坐标。
  */
 import { useEffect, useMemo, useState } from 'react'
-import type { ComponentType } from 'react'
 import type { Catalog } from '../lib/catalog'
 import type { GenreProfile } from '../lib/engine'
-import { MOOD_PRESETS } from '../lib/engine'
 import { LANGUAGES, languageCounts } from '../lib/languages'
-import { SCENES } from '../lib/scenes'
-import type { MoodId, SceneId } from '../lib/session'
-import { MOOD_ORDER, sessionStore } from '../lib/session'
 import type { SeedPrefs } from '../lib/seedPreferences'
 import { buildSeedTaste, emptySeedPrefs, normalizeSeedPrefs } from '../lib/seedPreferences'
 import { profileStore } from '../lib/profile'
@@ -26,7 +21,6 @@ import { toSimplified } from '../lib/simplify'
 import { navigate, href } from '../lib/router'
 import {
   IconSparkle,
-  IconCompass,
   IconApple,
   IconCheck,
   IconSearch,
@@ -35,23 +29,7 @@ import {
   IconClose,
   IconWave,
   IconPlay,
-  IconClock,
-  IconFlame,
-  IconMoon,
-  IconSun,
-  IconCloud,
 } from './Icons'
-
-const MOOD_ICON: Record<string, ComponentType<{ size?: number }>> = {
-  calm: IconCloud,
-  focus: IconCompass,
-  relax: IconWave,
-  warm: IconSun,
-  melancholy: IconMoon,
-  energetic: IconFlame,
-  dreamy: IconSparkle,
-  groove: IconPlay,
-}
 
 /* ── 欢迎页 ───────────────────────────────────────────── */
 
@@ -112,7 +90,7 @@ export function Welcome({ cat }: { cat: Catalog }) {
             </span>
             <span className="welcomeopt__texts">
               <span className="welcomeopt__title">定制我的音乐偏好</span>
-              <span className="welcomeopt__desc">流派 / 歌手 / 歌曲 / 语言地区 / 场景，约 1 分钟</span>
+              <span className="welcomeopt__desc">流派 / 歌手 / 歌曲 / 语言地区，约 1 分钟</span>
             </span>
             <IconChevronRight size={17} />
           </button>
@@ -144,7 +122,7 @@ export function Welcome({ cat }: { cat: Catalog }) {
 
 /* ── 偏好设置向导 ─────────────────────────────────────── */
 
-type StepId = 'genres' | 'artists' | 'tracks' | 'languages' | 'scenes' | 'mood'
+type StepId = 'genres' | 'artists' | 'tracks' | 'languages'
 
 interface Step {
   id: StepId
@@ -158,8 +136,6 @@ const STEPS: Step[] = [
   { id: 'artists', title: '挑几位你喜欢的歌手', desc: '用真实专辑封面呈现，可搜索。选择会换算成听感坐标的起点。', optional: true },
   { id: 'tracks', title: '选几首一听就知道是你', desc: '歌曲是最直接的表达，权重高于流派。', optional: true },
   { id: 'languages', title: '你更常听哪些语言', desc: '语言地区影响推荐里的地区亲和度，与流派分开设置。', optional: true },
-  { id: 'scenes', title: '通常在什么场景听', desc: '场景决定首页场景栏的初始选择，之后可以随时切换。', optional: true },
-  { id: 'mood', title: '此刻想听什么感觉', desc: '这一项只影响当前会话，不会写进你的长期口味。', optional: true },
 ]
 
 function norm(s: string) {
@@ -184,7 +160,6 @@ export function PreferenceWizard({
   const [prefs, setPrefs] = useState<SeedPrefs>(() =>
     edit ? normalizeSeedPrefs(profile.seedPrefs) : emptySeedPrefs()
   )
-  const [mood, setMood] = useState<string | null>(null)
   const [q, setQ] = useState('')
 
   const current = STEPS[step]
@@ -208,8 +183,6 @@ export function PreferenceWizard({
     const taste = buildSeedTaste(prefs, profiles, cat)
     if (edit) profileStore.applySeedPrefs(prefs, taste)
     else profileStore.completeOnboarding(prefs.genres, [], taste, prefs)
-    sessionStore.setMood((mood as MoodId) || null)
-    if (prefs.scenes.length) sessionStore.setScene(prefs.scenes[0])
     onDone()
   }
 
@@ -301,17 +274,6 @@ export function PreferenceWizard({
               selected={prefs.languages}
               onToggle={(id) => toggleIn('languages', id, 6)}
             />
-          ) : null}
-
-          {current.id === 'scenes' ? (
-            <SceneStep
-              selected={prefs.scenes}
-              onToggle={(id) => toggleIn('scenes', id, 5)}
-            />
-          ) : null}
-
-          {current.id === 'mood' ? (
-            <MoodStep mood={mood} onPick={(id) => setMood(mood === id ? null : id)} />
           ) : null}
         </div>
 
@@ -548,65 +510,6 @@ function LanguageStep({
           </button>
         )
       })}
-    </div>
-  )
-}
-
-function SceneStep({ selected, onToggle }: { selected: SceneId[]; onToggle: (id: SceneId) => void }) {
-  const scenes = SCENES.filter((s) => s.id !== 'foryou')
-  return (
-    <div className="prefscenes">
-      {scenes.map((s) => {
-        const on = selected.includes(s.id)
-        return (
-          <button
-            key={s.id}
-            className={`prefscene${on ? ' prefscene--on' : ''}`}
-            aria-pressed={on}
-            onClick={() => onToggle(s.id)}
-          >
-            <span className="prefscene__label">{s.label}</span>
-            <span className="prefscene__hint">{s.hint}</span>
-            {on ? (
-              <span className="prefscene__check">
-                <IconCheck size={13} />
-              </span>
-            ) : null}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function MoodStep({ mood, onPick }: { mood: string | null; onPick: (id: string) => void }) {
-  return (
-    <div>
-      <div className="prefmoods">
-        {MOOD_ORDER.map((id) => {
-          const preset = MOOD_PRESETS.find((m) => m.id === id)
-          if (!preset) return null
-          const Icon = MOOD_ICON[id] || IconSparkle
-          const on = mood === id
-          return (
-            <button
-              key={id}
-              className={`prefmood${on ? ' prefmood--on' : ''}`}
-              aria-pressed={on}
-              onClick={() => onPick(id)}
-            >
-              <span className="prefmood__icon">
-                <Icon size={18} />
-              </span>
-              <span className="prefmood__label">{preset.label}</span>
-              <span className="prefmood__hint">{preset.hint}</span>
-            </button>
-          )
-        })}
-      </div>
-      <div className="prefmood__note">
-        <IconClock size={13} /> 心情只影响本次浏览的推荐排序，关闭标签页即失效；长期偏好只由播放与收藏改写。
-      </div>
     </div>
   )
 }

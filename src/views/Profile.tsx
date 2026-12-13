@@ -1,7 +1,7 @@
 /**
  * 我的（个人中心）
  * ---------------------------------------------------------------
- * 移动端底部导航只有四栏，因此画像、收藏、歌单、关注、设置与平台连接
+ * 移动端底部导航只有四栏，因此画像、收藏、歌单、设置与平台连接
  * 都收敛到这里作为二级入口；桌面端仍可从侧栏直达各页。
  * 页面只做聚合与概览，具体数据在各页维护，避免重复展示同一批内容。
  */
@@ -19,7 +19,6 @@ import {
   IconHeart,
   IconClock,
   IconLibrary,
-  IconUser,
   IconSettings,
   IconSparkle,
   IconDownload,
@@ -45,14 +44,13 @@ export function Profile({ lib, cat }: { lib: Library; cat: Catalog }) {
     return {
       likes: profile.liked.length,
       playlists: user.playlists.length,
-      followed: user.followed.length,
       plays,
       artists: likedArtists.size,
       personaEvents: profile.events.length,
       disliked: profile.disliked.length,
       blocked: user.blockedArtists.length,
     }
-  }, [profile, user.playlists.length, user.followed.length, user.blockedArtists.length, cat])
+  }, [profile, user.playlists.length, user.blockedArtists.length, cat])
 
   const storage = userStore.storageInfo()
 
@@ -60,7 +58,6 @@ export function Profile({ lib, cat }: { lib: Library; cat: Catalog }) {
     { id: 'persona', label: '听感画像', hint: '八种人格 · 四轴雷达 · 时间窗对比', icon: IconSparkle, to: href.persona },
     { id: 'liked', label: '收藏', hint: `${stats.likes} 首 · 正向偏好来源`, icon: IconHeart, to: href.liked },
     { id: 'playlists', label: '歌单', hint: `${stats.playlists} 个 · 可作相似推荐中心`, icon: IconLibrary, to: href.playlists },
-    { id: 'artists', label: '关注歌手', hint: `${stats.followed} 位 · 本机保留`, icon: IconUser, to: href.artists },
     { id: 'recent', label: '最近播放', hint: `${profile.recent.length} 首 · 按播放顺序`, icon: IconClock, to: href.recent },
     { id: 'settings', label: '设置', hint: '偏好、播放、外观与数据', icon: IconSettings, to: href.settings },
   ]
@@ -94,8 +91,8 @@ export function Profile({ lib, cat }: { lib: Library; cat: Catalog }) {
         {[
           { num: String(stats.likes), label: '收藏曲目' },
           { num: String(stats.playlists), label: '我的歌单' },
-          { num: String(stats.followed), label: '关注歌手' },
           { num: String(stats.plays), label: '累计播放' },
+          { num: String(profile.recent.length), label: '最近播放' },
         ].map((o) => (
           <div className="overview__cell" key={o.label}>
             <div className="overview__num">{o.num}</div>

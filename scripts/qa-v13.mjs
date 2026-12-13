@@ -208,7 +208,7 @@ for (const width of [375, 390, 768]) {
     return [...document.querySelectorAll('.mobilebar__item')].map((x) => (x.textContent || '').trim())
   })
   if (width < 768) {
-    record(`${width}：底部四栏为首页/探索/智能电台/我的`, nav.length === 4 && nav[0].includes('首页') && nav[1].includes('探索') && nav[2].includes('智能电台') && nav[3].includes('我的'), nav.join(' / '))
+    record(`${width}：底部四栏为首页/智能电台/歌单/我的`, nav.length === 4 && nav[0].includes('首页') && nav[1].includes('智能电台') && nav[2].includes('歌单') && nav[3].includes('我的'), nav.join(' / '))
   } else {
     const rail = await page.evaluate(() => {
       const sb = document.querySelector('.sidebar')
@@ -226,7 +226,7 @@ for (const width of [375, 390, 768]) {
   // 我的聚合页
   await enter(page, '#/profile')
   const hub = await page.evaluate(() => [...document.querySelectorAll('.entrycard__name')].map((x) => (x.textContent || '').trim()))
-  record(`${width}：我的聚合入口含画像/收藏/歌单/关注/设置/平台`, ['听感画像', '收藏', '歌单', '关注歌手', '设置'].every((k) => hub.some((h) => h.includes(k))) && hub.some((h) => h.includes('Apple Music')), hub.join(' | '))
+  record(`${width}：我的聚合入口含画像/收藏/歌单/设置/平台`, ['听感画像', '收藏', '歌单', '设置'].every((k) => hub.some((h) => h.includes(k))) && hub.some((h) => h.includes('Apple Music')) && !hub.some((h) => h.includes('关注歌手')), hub.join(' | '))
 
   if (width < 768) {
     // 播放一首，测试迷你播放器手势

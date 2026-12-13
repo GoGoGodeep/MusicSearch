@@ -153,10 +153,7 @@ export function SearchOverlay({ cat }: { cat: Catalog | null }) {
                     <button
                       key={g.genre}
                       className="searchgenre"
-                      onClick={() => {
-                        uiStore.closeSearch()
-                        navigate(href.explore(g.genre))
-                      }}
+                      onClick={() => submit(genreLabel(g.genre))}
                     >
                       <img src={artwork(g.art, 80)} alt="" loading="lazy" />
                       <span>{genreLabel(g.genre)}</span>
@@ -242,10 +239,7 @@ export function SearchOverlay({ cat }: { cat: Catalog | null }) {
                       <button
                         key={g.genre}
                         className="searchchip"
-                        onClick={() => {
-                          uiStore.closeSearch()
-                          navigate(href.explore(g.genre))
-                        }}
+                        onClick={() => submit(genreLabel(g.genre))}
                       >
                         {g.label} · {g.count}
                       </button>
@@ -467,10 +461,10 @@ export function SearchView({ cat, q }: { cat: Catalog; q: string }) {
           ) : null}
 
           {results?.genres.length ? (
-            <Section title="流派" desc="点击进入流派探索，按听感排序">
+            <Section title="流派" desc="查看该流派在曲库里的曲目">
               <div className="genrecards">
                 {results.genres.map((g) => (
-                  <button key={g.genre} className="genrecard" onClick={() => navigate(href.explore(g.genre))}>
+                  <button key={g.genre} className="genrecard" onClick={() => navigate(href.search(genreLabel(g.genre)))}>
                     <span className="genrecard__art">
                       <img src={artwork(g.art, 160)} alt="" loading="lazy" />
                     </span>
@@ -546,7 +540,7 @@ export function SearchView({ cat, q }: { cat: Catalog; q: string }) {
         results?.genres.length ? (
           <div className="genrecards">
             {results.genres.map((g) => (
-              <button key={g.genre} className="genrecard" onClick={() => navigate(href.explore(g.genre))}>
+              <button key={g.genre} className="genrecard" onClick={() => navigate(href.search(genreLabel(g.genre)))}>
                 <span className="genrecard__art">
                   <img src={artwork(g.art, 160)} alt="" loading="lazy" />
                 </span>

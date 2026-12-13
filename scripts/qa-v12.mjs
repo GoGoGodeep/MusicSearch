@@ -98,21 +98,21 @@ await page.evaluate(() => {
   for (const g of [...document.querySelectorAll('.prefgenre')].slice(0, 2)) g.click()
 })
 await sleep(300)
-for (let i = 0; i < 6; i++) {
+for (let i = 0; i < 4; i++) {
   await page.click('.prefwizard__nav .btn--primary')
   await sleep(260)
 }
 await page.waitForSelector('.hero2__title', { timeout: 30000 })
 await sleep(700)
 
-await check('完成向导后进入首页：主视觉 + 7 场景 + 4 档探索', async () => {
+await check('完成向导后进入首页：主视觉 + 6 张推荐', async () => {
   const r = await page.evaluate(() => ({
     hero: !!document.querySelector('.hero2__title'),
     scenes: document.querySelectorAll('.scenebar__chip').length,
     explore: document.querySelectorAll('.explorectrl__btn').length,
     picks: document.querySelectorAll('.pickcard').length,
   }))
-  return { ok: r.hero && r.scenes === 7 && r.explore === 4 && r.picks >= 5, extra: JSON.stringify(r) }
+  return { ok: r.hero && r.scenes === 0 && r.explore === 0 && r.picks === 6, extra: JSON.stringify(r) }
 })
 
 await check('仅初选时文案为「因为你选择了…」，不冒充播放历史', async () => {
@@ -129,7 +129,7 @@ await check('推荐理由不超过 20 个汉字', async () => {
   return { ok: long.length === 0, extra: long.join(' / ') }
 })
 
-await check('今日精选无重复曲目、同艺人未连续出现', async () => {
+await check('为你推荐无重复曲目、同艺人未连续出现', async () => {
   const r = await page.evaluate(() =>
     [...document.querySelectorAll('.pickcard')].map((c) => ({
       title: c.querySelector('.pickcard__title')?.textContent || '',
@@ -142,27 +142,20 @@ await check('今日精选无重复曲目、同艺人未连续出现', async () =
   return { ok: dup === 0 && consecutive === 0, extra: `${r.length} 张，重复 ${dup}，连续同艺人 ${consecutive}` }
 })
 
-await check('探索档位切到「探索」后目标占比 60%', async () => {
-  await page.click('[data-qa="explore-explore"]')
-  await sleep(900)
-  const desc = await page.$eval('.section__desc', (n) => n.textContent)
-  return { ok: /目标 60%/.test(desc) && /探索 \d+%/.test(desc), extra: desc }
-})
-
-await check('随机档不显示比例，改标注随机打乱', async () => {
-  await page.click('[data-qa="explore-random"]')
-  await sleep(1000)
-  const desc = await page.$eval('.section__desc', (n) => n.textContent)
-  return { ok: /随机打乱/.test(desc), extra: desc }
-})
-
-await check('切换场景改变本批结果，长期画像不被覆盖', async () => {
-  const before = await profileState()
-  await clickText('.scenebar__chip', '专注')
-  await sleep(900)
-  const desc = await page.$eval('.section__desc', (n) => n.textContent)
-  const after = await profileState()
-  return { ok: /专注/.test(desc) && before.taste.e === after.taste.e, extra: desc.slice(0, 48) }
+await check('推荐批次在点击收藏后保持原位（不重排）', async () => {
+  const before = await page.$$eval('.pickcard__title', (ns) => ns.map((n) => n.textContent))
+  // 用第 3 张卡片，避开主视觉曲目，避免影响后面「收藏后撤销」的初始状态
+  await page.evaluate(() => document.querySelectorAll('.pickcard')[2]?.scrollIntoView())
+  await page.hover('.pickcard:nth-child(3) .pickcard__cover')
+  await sleep(300)
+  await page.evaluate(() => document.querySelectorAll('.pickcard')[2]?.querySelector('.iconbtn')?.click())
+  await sleep(1200)
+  const after = await page.$$eval('.pickcard__title', (ns) => ns.map((n) => n.textContent))
+  const p = await profileState()
+  return {
+    ok: before.join() === after.join() && p.liked.length === 1,
+    extra: `${before.length} 张不变 / 收藏 ${p.liked.length}`,
+  }
 })
 
 await check('首页播放主视觉曲目：计数 + 当前播放显示', async () => {

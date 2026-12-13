@@ -2,12 +2,10 @@ import { useSyncExternalStore } from 'react'
 
 export type Route =
   | { name: 'home' }
-  | { name: 'explore'; genre?: string }
   | { name: 'radio' }
   | { name: 'persona' }
   | { name: 'liked' }
   | { name: 'recent' }
-  | { name: 'artists' }
   | { name: 'playlists' }
   | { name: 'playlist'; id: string }
   | { name: 'profile' }
@@ -38,8 +36,6 @@ export function parseHash(hash: string = window.location.hash): Route {
   }
 
   switch (seg[0]) {
-    case 'explore':
-      return { name: 'explore', genre: params.get('genre') || undefined }
     case 'radio':
       return { name: 'radio' }
     case 'playlists':
@@ -52,8 +48,6 @@ export function parseHash(hash: string = window.location.hash): Route {
       return { name: 'liked' }
     case 'recent':
       return { name: 'recent' }
-    case 'artists':
-      return { name: 'artists' }
     case 'settings':
       return { name: 'settings' }
     case 'persona':
@@ -71,14 +65,12 @@ export function parseHash(hash: string = window.location.hash): Route {
 
 export const href = {
   home: '#/home',
-  explore: (genre?: string) => (genre ? `#/explore?genre=${encodeURIComponent(genre)}` : '#/explore'),
   radio: '#/radio',
   playlists: '#/playlists',
   playlist: (id: string) => `#/playlist/${encodeURIComponent(id)}`,
   profile: '#/profile',
   liked: '#/liked',
   recent: '#/recent',
-  artists: '#/artists',
   settings: '#/settings',
   persona: '#/persona',
   search: (q: string) => `#/search?q=${encodeURIComponent(q)}`,

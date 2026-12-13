@@ -26,11 +26,9 @@ import { Empty, RowSkeletons } from './components/States'
 import { Welcome, PreferenceWizard } from './components/Onboarding'
 import { SearchOverlay, SearchView } from './components/Search'
 import { Home } from './views/Home'
-import { Explore } from './views/Explore'
 import { Radio } from './views/Radio'
 import { Liked } from './views/Liked'
 import { Recent } from './views/Recent'
-import { Artists } from './views/Artists'
 import { Playlists } from './views/Playlists'
 import { PlaylistDetail } from './views/PlaylistDetail'
 import { Profile } from './views/Profile'
@@ -86,13 +84,11 @@ function PanelPlaying() {
 
 const TITLES: Record<string, string> = {
   home: '首页推荐',
-  explore: '音乐探索',
   radio: '智能电台',
   playlist: '歌单详情',
   playlists: '歌单',
   liked: '收藏',
   recent: '最近播放',
-  artists: '关注歌手',
   profile: '个人中心',
   settings: '设置',
   persona: '听感画像',
@@ -360,8 +356,9 @@ export default function App() {
       if (!player.getSnapshot().current) return
 
       if (e.key === ' ') {
-        // 焦点在按钮或链接上时，交给原生键盘行为处理，避免双重触发
-        if (el?.closest('button,a,[role="button"]')) return
+        // 焦点在原生按钮或链接上时交给浏览器处理，避免双重触发；
+        // 卡片这类 role="button" 元素本身不响应空格，交给全局播放/暂停
+        if (el?.closest('button,a')) return
         e.preventDefault()
         player.toggle()
         return
@@ -478,9 +475,6 @@ export default function App() {
     case 'home':
       view = <Home lib={lib} cat={cat} profiles={profiles} />
       break
-    case 'explore':
-      view = <Explore lib={lib} cat={cat} initialGenre={route.genre} />
-      break
     case 'radio':
       view = <Radio lib={lib} cat={cat} />
       break
@@ -489,9 +483,6 @@ export default function App() {
       break
     case 'recent':
       view = <Recent cat={cat} />
-      break
-    case 'artists':
-      view = <Artists cat={cat} />
       break
     case 'search':
       view = <SearchView cat={cat} q={route.q} />

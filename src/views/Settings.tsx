@@ -10,7 +10,7 @@ import { describeSeedPrefs } from '../lib/seedPreferences'
 import { applyBundle, exportBundle, inspectBundle } from '../lib/backup'
 import type { BundleInspection, ImportMode } from '../lib/backup'
 import { useRecoHistory, clearRecommendations, RECO_KIND_LABEL } from '../lib/recohistory'
-import { PRIVACY_EFFECTS, EXPLICIT_EFFECTS, discardSessionNow } from '../lib/privacy'
+import { PRIVACY_EFFECTS, EXPLICIT_EFFECTS } from '../lib/privacy'
 import { clearCachedLibrary } from '../lib/libcache'
 import { artwork, genreLabel } from '../lib/genres'
 import { toSimplified } from '../lib/simplify'
@@ -344,7 +344,7 @@ export function Settings() {
 
       <div className="set-section">
         <div className="set-section__title">偏好与画像</div>
-        <div className="set-section__desc">流派、歌手、歌曲、语言地区与场景构成推荐的起点；重新进入不会丢失已选项</div>
+        <div className="set-section__desc">流派、歌手、歌曲与语言地区构成推荐的起点；重新进入不会丢失已选项</div>
         <div className="set-row">
           <div>
             <div className="set-row__name">偏好来源</div>
@@ -365,7 +365,7 @@ export function Settings() {
           <div>
             <div className="set-row__name">重置听感画像</div>
             <div className="set-row__hint">
-              只清空口味、行为日志、不喜欢与屏蔽记录；收藏、歌单、关注歌手与设置保留
+              只清空口味、行为日志、不喜欢与屏蔽记录；收藏、歌单与设置保留
             </div>
           </div>
           <button
@@ -374,7 +374,7 @@ export function Settings() {
               uiStore.openModal({
                 type: 'confirm',
                 title: '重置听感画像？',
-                desc: '将清空：口味向量、600 条行为记录、最近播放、不喜欢列表、屏蔽歌手、推荐参数与画像快照。\n会保留：收藏、歌单、关注歌手、搜索历史与全部设置。\n清除后你需要重新完成偏好引导。',
+                desc: '将清空：口味向量、600 条行为记录、最近播放、不喜欢列表、屏蔽歌手、推荐参数与画像快照。\n会保留：收藏、歌单、搜索历史与全部设置。\n清除后你需要重新完成偏好引导。',
                 danger: true,
                 action: () => {
                   profileStore.reset()
@@ -582,27 +582,12 @@ export function Settings() {
             </div>
           </div>
         ) : null}
-        <div className="set-row">
-          <div>
-            <div className="set-row__name">丢弃本次会话</div>
-            <div className="set-row__hint">清除场景、心情与探索档位，不触碰已保存的数据</div>
-          </div>
-          <button
-            className="btn btn--ghost btn--sm"
-            onClick={() => {
-              discardSessionNow()
-              toast('本次会话状态已丢弃')
-            }}
-          >
-            丢弃
-          </button>
-        </div>
       </div>
 
       <div className="set-section">
         <div className="set-section__title">备份与迁移</div>
         <div className="set-section__desc">
-          一个文件包含画像 + 歌单 + 收藏 + 关注 + 屏蔽 + 搜索历史，带格式与版本号；不含令牌、桥接地址与头像
+          一个文件包含画像 + 歌单 + 收藏 + 屏蔽 + 搜索历史，带格式与版本号；不含令牌、桥接地址与头像
         </div>
         <div className="set-row">
           <div>
@@ -653,7 +638,6 @@ export function Settings() {
                   <span>不喜欢 {preview.stats?.disliked}</span>
                   <span>行为 {preview.stats?.events}</span>
                   <span>歌单 {preview.stats?.playlists}</span>
-                  <span>关注 {preview.stats?.followed}</span>
                   <span>屏蔽 {preview.stats?.blocked}</span>
                 </div>
                 {preview.warnings.map((w) => (
@@ -661,7 +645,7 @@ export function Settings() {
                 ))}
                 {preview.conflicts ? (
                   <div className="import-preview__conflicts">
-                    <div>与本机重叠：收藏 {preview.conflicts.likedOverlap} 首 · 关注 {preview.conflicts.followedOverlap} 位 · 歌单曲目 {preview.conflicts.playlistTrackOverlap} 首</div>
+                    <div>与本机重叠：收藏 {preview.conflicts.likedOverlap} 首 · 歌单曲目 {preview.conflicts.playlistTrackOverlap} 首</div>
                     {preview.conflicts.sameNamePlaylists.length ? (
                       <div>同名歌单（合并时保留两份）：{preview.conflicts.sameNamePlaylists.join('、')}</div>
                     ) : null}
@@ -819,7 +803,7 @@ export function Settings() {
           <div>
             <div className="set-row__name">清空本机全部数据</div>
             <div className="set-row__hint">
-              删除：画像、行为、收藏、歌单、关注、屏蔽、搜索与推荐历史、全部设置。保留：Apple Music 本机连接配置
+              删除：画像、行为、收藏、歌单、屏蔽、搜索与推荐历史、全部设置。保留：Apple Music 本机连接配置
             </div>
           </div>
           <button
@@ -828,7 +812,7 @@ export function Settings() {
               uiStore.openModal({
                 type: 'confirm',
                 title: '清空本机全部数据？',
-                desc: '将删除口味画像、600 条行为记录、收藏、歌单、关注歌手、屏蔽歌手、搜索历史、推荐历史与全部设置（含主题）。\n此操作不可撤销，也不会写入任何「已清空」的日志。\n建议先在上方导出备份。',
+                desc: '将删除口味画像、600 条行为记录、收藏、歌单、屏蔽歌手、搜索历史、推荐历史与全部设置（含主题）。\n此操作不可撤销，也不会写入任何「已清空」的日志。\n建议先在上方导出备份。',
                 danger: true,
                 action: () => {
                   profileStore.reset()
