@@ -24,6 +24,7 @@
     "qa:ui:v15": "node scripts/qa-v15.mjs",
     "qa:ui:v16": "node scripts/qa-v16.mjs",
     "qa:ui:v17": "node scripts/qa-v17.mjs",
+    "qa:am:offline": "node scripts/qa-am-offline.mjs",
     "shots:v12": "node scripts/shot-v12.mjs",
     "shots:v14": "node scripts/shot-v14.mjs",
     "shots:v16": "node scripts/shot-v16.mjs",

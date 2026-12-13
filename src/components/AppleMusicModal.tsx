@@ -35,7 +35,45 @@ interface MatchResult {
   reason?: string
 }
 
-const CHUNK = 20
+/** 单次 /match 的结果：offline 表示隧道级故障（不是曲目匹配失败） */
+interface ChunkOutcome {
+  results: MatchResult[]
+  offline: boolean
+}
+
+/** 小块请求：隧道重建时一次失败不会连坐整批曲目 */
+const CHUNK = 8
+const RESUME_KEY = 'echo.am.resume.v1'
+const RESUME_TTL = 30 * 60 * 1000
+
+interface ResumeState {
+  at: number
+  misses: MissItem[]
+  summary: { playlists: number; matched: number; total: number; skipped: number }
+  created: [string, { id: string; total: number }][]
+  bridgeDown: boolean
+}
+
+const loadResume = (): ResumeState | null => {
+  try {
+    const raw = sessionStorage.getItem(RESUME_KEY)
+    if (!raw) return null
+    const v = JSON.parse(raw) as ResumeState
+    if (!v?.at || Date.now() - v.at > RESUME_TTL || !Array.isArray(v.misses)) return null
+    return v
+  } catch {
+    return null
+  }
+}
+
+const saveResume = (v: Omit<ResumeState, 'at'> | null) => {
+  try {
+    if (!v || !v.misses.length) sessionStorage.removeItem(RESUME_KEY)
+    else sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...v, at: Date.now() }))
+  } catch {
+    /* 隐私模式下写不了，本次会话仍可重试 */
+  }
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -56,8 +94,13 @@ const reasonLabel = (reason: string) =>
 const descFor = (hits: number, total: number) =>
   `从 Apple Music 导入 · ${new Date().toLocaleDateString('zh-CN')} · 匹配 ${hits}/${total} 首`
 
-/** 匹配一批曲目；接口层失败重试一次，仍失败则整块标记为 network 交给外层重试 */
-async function matchChunk(chunk: RawTrack[]): Promise<MatchResult[]> {
+/**
+ * 匹配一批曲目。
+ * · 502/503/504（或 localhost.run 的 "No tunnel here" 页面）= 隧道重建/断开，
+ *   判定 offline 交给外层整体中止，不再把整批曲目记成「网络异常」；
+ * · 其它偶发失败退避重试，仍失败则拆半降级，最后才标记为 network 可重试。
+ */
+async function matchChunk(chunk: RawTrack[]): Promise<ChunkOutcome> {
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt) await sleep(1500)
     try {
@@ -66,14 +109,42 @@ async function matchChunk(chunk: RawTrack[]): Promise<MatchResult[]> {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tracks: chunk }),
       })
-      const mj = await mr.json()
-      if (!mr.ok) throw new Error(mj.error || '匹配失败')
-      return Array.isArray(mj.results) ? mj.results : []
+      if (!mr.ok) {
+        if ([502, 503, 504].includes(mr.status)) return { results: [], offline: true }
+        throw new Error(`服务返回 ${mr.status}`)
+      }
+      const mj = await mr.json().catch(() => null)
+      // /match 只应返回 JSON；拿到 HTML 说明隧道域名已失效（"No tunnel here"）
+      if (!mj) return { results: [], offline: true }
+      return { results: Array.isArray(mj.results) ? mj.results : [], offline: false }
     } catch {
       /* 继续下一次尝试 */
     }
   }
-  return chunk.map((c) => ({ t: c.t, ar: c.ar, track: null, reason: 'network' }))
+  if (chunk.length > 4) {
+    const mid = Math.ceil(chunk.length / 2)
+    const a = await matchChunk(chunk.slice(0, mid))
+    if (a.offline) return a
+    const b = await matchChunk(chunk.slice(mid))
+    if (b.offline) return { results: a.results, offline: true }
+    return { results: [...a.results, ...b.results], offline: false }
+  }
+  return {
+    results: chunk.map((c) => ({ t: c.t, ar: c.ar, track: null, reason: 'network' })),
+    offline: false,
+  }
+}
+
+/** 桥接是否仍连通：重试 / 导入前先探一次，避免在坏地址上空跑几十首 */
+async function bridgeAlive(): Promise<boolean> {
+  try {
+    const res = await amFetch('/api/applemusic/status')
+    if (!res.ok) return false
+    const j = await res.json()
+    return !!j?.available
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -91,11 +162,16 @@ export function AppleMusicModal() {
   const [progress, setProgress] = useState({ pl: '', done: 0, total: 0, matched: 0, pass: 1 })
   const [summary, setSummary] = useState({ playlists: 0, matched: 0, total: 0, skipped: 0 })
   const [misses, setMisses] = useState<MissItem[]>([])
+  /** 隧道在导入中断开：剩余曲目并非匹配失败，需更新地址后重试 */
+  const [bridgeDown, setBridgeDown] = useState(false)
   const cancelled = useRef(false)
   /** 歌单名 → { 已创建歌单 id, 原曲目数 }，供「重试未匹配」时追加曲目 */
   const createdRef = useRef<Map<string, { id: string; total: number }>>(new Map())
 
-  const close = () => uiStore.closeModal()
+  const close = () => {
+    saveResume(null)
+    uiStore.closeModal()
+  }
 
   const loadPlaylists = async (launch = false) => {
     setPhase('loading')
@@ -123,6 +199,16 @@ export function AppleMusicModal() {
   useEffect(() => {
     cancelled.current = false
     ;(async () => {
+      // 从设置页更新隧道地址后回来：直接回到未完成清单，不必重新导入一遍
+      const resume = loadResume()
+      if (resume) {
+        setMisses(resume.misses)
+        setSummary(resume.summary)
+        createdRef.current = new Map(resume.created || [])
+        setBridgeDown(!!resume.bridgeDown)
+        setPhase('done')
+        return
+      }
       const remote = !isLocalPage()
       if (remote && !getBridge()) {
         setNeedSetup(true)
@@ -191,15 +277,23 @@ export function AppleMusicModal() {
     const missList: MissItem[] = []
     let hits = 0
     let pending = items
-    for (let pass = 0; pass < passes && pending.length; pass++) {
+    let offline = false
+    for (let pass = 0; pass < passes && pending.length && !offline; pass++) {
       if (pass > 0) await sleep(pass === 1 ? 3000 : 8000)
       const next: RawTrack[] = []
       for (let i = 0; i < pending.length; i += CHUNK) {
-        if (cancelled.current) return { tracks, hits, misses: missList }
+        if (cancelled.current) return { tracks, hits, misses: missList, offline }
         const chunk = pending.slice(i, i + CHUNK)
         onProgress(Math.min(i + chunk.length, pending.length), pending.length, pass + 1, hits)
-        const results = await matchChunk(chunk)
-        results.forEach((r, idx) => {
+        const outcome = await matchChunk(chunk)
+        if (outcome.offline) {
+          // 隧道断了：本块与后续曲目都还没被检索过，统一留作可重试，不再跑空转
+          offline = true
+          const rest = [...chunk, ...pending.slice(i + chunk.length)]
+          missList.push(...rest.map((src) => ({ ...src, pl: plName, reason: 'network' })))
+          break
+        }
+        outcome.results.forEach((r, idx) => {
           const src = chunk[idx] ?? { t: r.t, ar: r.ar, al: '' }
           if (r.track) {
             hits++
@@ -214,22 +308,29 @@ export function AppleMusicModal() {
           }
         })
       }
-      pending = next
+      if (!offline) pending = next
     }
-    return { tracks, hits, misses: missList }
+    return { tracks, hits, misses: missList, offline }
   }
 
   const startImport = async () => {
     const picked = playlists.filter((p) => selected.has(p.name) && p.count > 0)
     if (!picked.length) return
+    if (!(await bridgeAlive())) {
+      toast('本机桥接未连通，请先到设置更新隧道地址')
+      setPhase('list')
+      return
+    }
     setPhase('importing')
     cancelled.current = false
     createdRef.current = new Map()
+    setBridgeDown(false)
 
     let totalMatched = 0
     let totalTracks = 0
     let created = 0
     let skipped = 0
+    let offline = false
     const allMisses: MissItem[] = []
     const existingNames = new Set(userStore.getSnapshot().playlists.map((p) => p.name))
 
@@ -253,7 +354,7 @@ export function AppleMusicModal() {
         totalTracks += raw.length
 
         const seen = new Set<number>()
-        const { tracks, hits, misses: missList } = await matchAll(
+        const { tracks, hits, misses: missList, offline: down } = await matchAll(
           pl.name,
           raw,
           seen,
@@ -277,6 +378,11 @@ export function AppleMusicModal() {
           skipped++
           toast(`「${toSimplified(pl.name)}」没有匹配到曲目，已跳过`)
         }
+        if (down) {
+          offline = true
+          // 隧道换地址后继续跑只会制造更多假「网络异常」，立即收口
+          break
+        }
       } catch (e: any) {
         toast(`「${toSimplified(pl.name)}」导入失败：${e?.message || '未知错误'}`)
       }
@@ -284,8 +390,16 @@ export function AppleMusicModal() {
 
     if (!cancelled.current) {
       userStore.setAmLink({ at: Date.now(), playlists: created, tracks: totalMatched })
-      setSummary({ playlists: created, matched: totalMatched, total: totalTracks, skipped })
+      const s = { playlists: created, matched: totalMatched, total: totalTracks, skipped }
+      setSummary(s)
       setMisses(allMisses)
+      setBridgeDown(offline)
+      saveResume({
+        misses: allMisses,
+        summary: s,
+        created: [...createdRef.current],
+        bridgeDown: offline,
+      })
       setPhase('done')
     } else {
       close()
@@ -295,6 +409,13 @@ export function AppleMusicModal() {
   /** 对完成页列出的未命中曲目再跑两轮，命中的追加进已创建的歌单 */
   const retryMisses = async () => {
     if (!misses.length) return
+    // 隧道地址可能已经换过：先连通再跑，否则又会把整批标成「网络异常」
+    if (!(await bridgeAlive())) {
+      setBridgeDown(true)
+      toast('本机桥接仍未连通，请先到设置更新隧道地址')
+      return
+    }
+    setBridgeDown(false)
     setPhase('importing')
     cancelled.current = false
 
@@ -307,8 +428,9 @@ export function AppleMusicModal() {
 
     const rest: MissItem[] = []
     let gained = 0
+    let offline = false
     for (const [plName, items] of groups) {
-      if (cancelled.current) {
+      if (cancelled.current || offline) {
         rest.push(...items)
         continue
       }
@@ -316,7 +438,7 @@ export function AppleMusicModal() {
       const info = createdRef.current.get(plName)
       const snapshot = userStore.getSnapshot().playlists.find((p) => p.id === info?.id)
       const seen = new Set<number>((snapshot?.tracks || []).map((t) => t.id))
-      const { tracks, hits, misses: still } = await matchAll(
+      const { tracks, hits, misses: still, offline: down } = await matchAll(
         plName,
         items,
         seen,
@@ -326,6 +448,7 @@ export function AppleMusicModal() {
         true
       )
       rest.push(...still)
+      offline = offline || down
       gained += hits
       if (tracks.length && snapshot) {
         userStore.updatePlaylist(snapshot.id, {
@@ -337,12 +460,18 @@ export function AppleMusicModal() {
 
     const nextMatched = summary.matched + gained
     userStore.setAmLink({ at: Date.now(), playlists: summary.playlists, tracks: nextMatched })
-    setSummary({ ...summary, matched: nextMatched })
+    const s = { ...summary, matched: nextMatched }
+    setSummary(s)
     setMisses(rest)
+    setBridgeDown(offline)
+    saveResume({ misses: rest, summary: s, created: [...createdRef.current], bridgeDown: offline })
     setPhase('done')
   }
 
   const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
+  /** 隧道断开时未检索过的曲目不混进「未匹配」清单，只给出待续数量 */
+  const shownMisses = bridgeDown ? misses.filter((m) => m.reason !== 'network') : misses
+  const deferred = misses.length - shownMisses.length
   /** macOS 访问音乐资料库的「媒体与 Apple Music」权限缺失 */
   const permissionIssue = /权限违例|-10004|not permitted|not authorized/i.test(errMsg)
 
@@ -479,13 +608,37 @@ export function AppleMusicModal() {
               。导入歌单只作为推荐偏好来源，打开即可查看延伸推荐与歌单电台。
             </div>
 
-            {misses.length ? (
+            {bridgeDown ? (
+              <div
+                className="am__hint"
+                style={{
+                  marginTop: 10,
+                  textAlign: 'left',
+                  color: 'var(--accent)',
+                  background: 'var(--accent-soft)',
+                  padding: '9px 11px',
+                  borderRadius: 8,
+                }}
+              >
+                本机桥接在导入中断开了（隧道重连后地址会变）。下列「网络异常」并不是匹配失败，
+                请到 设置 → Apple Music → 云端连接本机，把地址换成终端最新打印的那个，
+                再回来点「重试未匹配」。
+              </div>
+            ) : null}
+
+            {deferred ? (
+              <div className="am__hint" style={{ marginTop: 10, textAlign: 'left' }}>
+                另有 {deferred} 首因桥接断开尚未检索，更新地址后点「重试未匹配」即可接着跑。
+              </div>
+            ) : null}
+
+            {shownMisses.length ? (
               <>
                 <div className="am__hint" style={{ marginTop: 10, textAlign: 'left' }}>
-                  未匹配 {misses.length} 首（可重试）：
+                  未匹配 {shownMisses.length} 首（可重试）：
                 </div>
                 <div className="am__list" style={{ maxHeight: 170, textAlign: 'left' }}>
-                  {misses.slice(0, 80).map((m, i) => (
+                  {shownMisses.slice(0, 80).map((m, i) => (
                     <div key={`${m.pl}-${m.t}-${i}`} className="am__item" style={{ cursor: 'default', padding: '7px 10px' }}>
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span className="am__name">{toSimplified(m.t)}</span>
@@ -495,8 +648,8 @@ export function AppleMusicModal() {
                       </span>
                     </div>
                   ))}
-                  {misses.length > 80 ? (
-                    <div className="am__hint">…另有 {misses.length - 80} 首未列出</div>
+                  {shownMisses.length > 80 ? (
+                    <div className="am__hint">…另有 {shownMisses.length - 80} 首未列出</div>
                   ) : null}
                 </div>
               </>
@@ -512,12 +665,24 @@ export function AppleMusicModal() {
               >
                 查看歌单
               </button>
+              {bridgeDown ? (
+                <button
+                  className="btn btn--primary btn--sm"
+                  onClick={() => {
+                    // 保留现场（不清 resume），更新地址后回来可继续「重试未匹配」
+                    uiStore.closeModal()
+                    navigate(href.settings)
+                  }}
+                >
+                  更新桥接地址
+                </button>
+              ) : null}
               {misses.length ? (
                 <button className="btn btn--ghost btn--sm" onClick={retryMisses}>
                   <IconRefresh size={14} /> 重试未匹配
                 </button>
               ) : null}
-              <button className="btn btn--ghost btn--sm" onClick={close}>关闭</button>
+              <button className="btn btn--ghost btn--sm" onClick={() => close()}>关闭</button>
             </div>
           </div>
         ) : null}
