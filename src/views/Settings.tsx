@@ -266,7 +266,7 @@ export function Settings() {
     <div className="view__inner" style={{ maxWidth: 860 }}>
       <div className="pagehead">
         <div>
-          <div className="pagehead__eyebrow">SETTINGS</div>
+          <div className="pagehead__eyebrow">系统设置</div>
           <h1 className="pagehead__title">设置</h1>
         </div>
       </div>

@@ -9,6 +9,7 @@ import { useUser } from '../lib/userstore'
 import { player } from '../lib/audio'
 import { playTrack, playAll } from '../lib/playback'
 import { genreLabel } from '../lib/genres'
+import { toSimplified } from '../lib/simplify'
 import { href, navigate } from '../lib/router'
 import { TrackCard, TrackRow, PlaylistCard, Shelf } from '../components/TrackList'
 import { UserAvatar } from '../components/Chrome'
@@ -160,7 +161,7 @@ export function Home({ lib, cat, profiles }: Props) {
           return (
             <div key={t.id} className="tile" onClick={() => (on ? player.toggle() : playTrack(t, tileQueue))}>
               <img className="tile__cover" src={t.art} alt="" loading="lazy" />
-              <span className="tile__name">{t.t}</span>
+              <span className="tile__name">{toSimplified(t.t)}</span>
               <button
                 className="tile__play"
                 aria-label="播放"
@@ -192,15 +193,15 @@ export function Home({ lib, cat, profiles }: Props) {
                 <span className="hero__dot" />
                 今日主打
               </div>
-              <h2 className="hero__title">{hero.track.t}</h2>
+              <h2 className="hero__title">{toSimplified(hero.track.t)}</h2>
               <div className="hero__artist">
-                {hero.track.ar}
-                {hero.track.cg ? ` · ${hero.track.cg}` : ''}
+                {toSimplified(hero.track.ar)}
+                {hero.track.cg ? ` · ${toSimplified(hero.track.cg)}` : ''}
                 {hero.track.y ? ` · ${hero.track.y}` : ''}
               </div>
               <div className="hero__why">
                 <IconSparkle size={13} />
-                {hero.reason}
+                {toSimplified(hero.reason)}
               </div>
               <div className="hero__actions">
                 <button

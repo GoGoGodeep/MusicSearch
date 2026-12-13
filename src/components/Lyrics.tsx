@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Track } from '../lib/types'
 import { fetchLyrics } from '../lib/lyrics'
 import type { LyricsData } from '../lib/lyrics'
+import { toSimplified } from '../lib/simplify'
 
 /**
  * 真实歌词展示（来源 LRCLIB，经服务端代理）。
@@ -63,7 +64,7 @@ export function Lyrics({ track }: { track: Track; duration?: number }) {
       <div className="lyrics lyrics--state">
         <div className="lyrics__state">
           <div>暂无歌词</div>
-          <div className="lyrics__statedesc">没有找到「{track.t}」的歌词</div>
+          <div className="lyrics__statedesc">没有找到「{toSimplified(track.t)}」的歌词</div>
         </div>
       </div>
     )
@@ -87,7 +88,7 @@ export function Lyrics({ track }: { track: Track; duration?: number }) {
     <div className="lyrics lyrics--static">
       {texts.map((text, i) => (
         <div key={i} className="lyric">
-          {text}
+          {toSimplified(text)}
         </div>
       ))}
       <div className="lyrics__note">

@@ -17,7 +17,7 @@ export function Playlists() {
     <div className="view__inner">
       <div className="pagehead">
         <div>
-          <div className="pagehead__eyebrow">PLAYLIST RADIO</div>
+          <div className="pagehead__eyebrow">歌单电台</div>
           <h1 className="pagehead__title">歌单推荐</h1>
           <p className="pagehead__desc">
             以歌单为偏好中心生成推荐 · 链接 Apple Music 把你的歌单带进来

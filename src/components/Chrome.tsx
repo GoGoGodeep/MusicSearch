@@ -6,6 +6,7 @@ import { useProfile, usePlayer } from '../lib/hooks'
 import { uiStore } from '../lib/ui'
 import { player } from '../lib/audio'
 import { artwork } from '../lib/genres'
+import { toSimplified } from '../lib/simplify'
 import { PlaylistCover } from './TrackList'
 import {
   IconHome,
@@ -50,7 +51,7 @@ export function Sidebar({ route }: { route: Route }) {
         </div>
         <div className="brand__text">
           <div className="brand__name">Echo</div>
-          <div className="brand__sub">MUSIC</div>
+          <div className="brand__sub">音乐</div>
         </div>
       </div>
 
@@ -99,7 +100,7 @@ export function Sidebar({ route }: { route: Route }) {
           >
             <PlaylistCover tracks={pl.tracks} />
             <span className="side__pltext">
-              <span className="side__plname">{pl.name}</span>
+              <span className="side__plname">{toSimplified(pl.name)}</span>
               <span className="side__plsub">歌单 · {pl.tracks.length} 首</span>
             </span>
           </button>
@@ -292,8 +293,8 @@ export function MiniPlayer() {
         <img src={artwork(track.art, 120)} alt="" />
       </div>
       <div className="miniplayer__texts">
-        <div className="miniplayer__title">{track.t}</div>
-        <div className="miniplayer__artist">{track.ar}</div>
+        <div className="miniplayer__title">{toSimplified(track.t)}</div>
+        <div className="miniplayer__artist">{toSimplified(track.ar)}</div>
       </div>
       <button
         className="iconbtn"

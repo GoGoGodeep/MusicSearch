@@ -3,6 +3,7 @@ import { player } from '../lib/audio'
 import { usePlayer, toast } from '../lib/hooks'
 import { uiStore } from '../lib/ui'
 import { formatDuration, artwork } from '../lib/genres'
+import { toSimplified } from '../lib/simplify'
 import { navigate, href } from '../lib/router'
 import { Empty } from './States'
 import { IconClose, IconGrip, IconQueue, IconTrash, IconPlus } from './Icons'
@@ -114,8 +115,8 @@ export function QueueContent({ dark, onClose, hideTitle }: { dark?: boolean; onC
             <span />
             <img className="qrow__art" src={artwork(current.art, 80)} alt="" />
             <div className="qrow__texts">
-              <div className="qrow__title">{current.t}</div>
-              <div className="qrow__artist" style={subStyle}>{current.ar}</div>
+              <div className="qrow__title">{toSimplified(current.t)}</div>
+              <div className="qrow__artist" style={subStyle}>{toSimplified(current.ar)}</div>
             </div>
             <span className="qrow__dur" style={subStyle}>{formatDuration(current.ms)}</span>
             <span />
@@ -152,8 +153,8 @@ export function QueueContent({ dark, onClose, hideTitle }: { dark?: boolean; onC
                   </span>
                   <img className="qrow__art" src={artwork(t.art, 80)} alt="" loading="lazy" />
                   <div className="qrow__texts">
-                    <div className="qrow__title">{t.t}</div>
-                    <div className="qrow__artist" style={subStyle}>{t.ar}</div>
+                    <div className="qrow__title">{toSimplified(t.t)}</div>
+                    <div className="qrow__artist" style={subStyle}>{toSimplified(t.ar)}</div>
                   </div>
                   <span className="qrow__dur" style={subStyle}>{formatDuration(t.ms)}</span>
                   <button

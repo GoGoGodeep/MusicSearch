@@ -11,6 +11,7 @@ import { playTrack, toggleLike } from './lib/playback'
 import { useRoute, href, navigate } from './lib/router'
 import { useUI, uiStore } from './lib/ui'
 import { artwork } from './lib/genres'
+import { toSimplified } from './lib/simplify'
 import { Sidebar, TopBar, MobileTabBar, MiniPlayer } from './components/Chrome'
 import { PlayerBar } from './components/PlayerBar'
 import { NowPlaying, LyricsOverlay } from './components/NowPlaying'
@@ -39,12 +40,12 @@ function PanelPlaying() {
   return (
     <div>
       <div className="np-card__cover" onClick={() => uiStore.openPlayer()}>
-        <img src={artwork(track.art, 500)} alt={track.t} />
+        <img src={artwork(track.art, 500)} alt={toSimplified(track.t)} />
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="np-card__title" onClick={() => uiStore.openPlayer()}>{track.t}</div>
-          <div className="np-card__artist">{track.ar}</div>
+          <div className="np-card__title" onClick={() => uiStore.openPlayer()}>{toSimplified(track.t)}</div>
+          <div className="np-card__artist">{toSimplified(track.ar)}</div>
         </div>
         <button className={`iconbtn${liked ? ' iconbtn--on' : ''}`} aria-label="收藏" onClick={() => toggleLike(track)}>
           <IconHeart size={17} filled={liked} />
@@ -59,8 +60,8 @@ function PanelPlaying() {
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer' }} onClick={() => player.jumpTo(ps.index + 1)}>
             <img src={artwork(next.art, 80)} alt="" style={{ width: 40, height: 40, borderRadius: 6 }} />
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 'calc(13px * var(--fs))', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{next.t}</div>
-              <div style={{ fontSize: 'calc(11.5px * var(--fs))', color: 'var(--text-2)' }}>{next.ar}</div>
+              <div style={{ fontSize: 'calc(13px * var(--fs))', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{toSimplified(next.t)}</div>
+              <div style={{ fontSize: 'calc(11.5px * var(--fs))', color: 'var(--text-2)' }}>{toSimplified(next.ar)}</div>
             </div>
           </div>
         </div>

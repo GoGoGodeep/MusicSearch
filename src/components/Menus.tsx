@@ -11,6 +11,7 @@ import type { Catalog } from '../lib/catalog'
 import { href, navigate } from '../lib/router'
 import { amFetch, getBridge, isLocalPage } from '../lib/bridge'
 import { artwork } from '../lib/genres'
+import { toSimplified } from '../lib/simplify'
 import { AppleMusicModal } from './AppleMusicModal'
 import {
   IconNext,
@@ -114,7 +115,7 @@ export function TrackMenu() {
       <button
         className="menu__item"
         onClick={run(() => {
-          const text = `${track.t} - ${track.ar}`
+          const text = `${toSimplified(track.t)} - ${toSimplified(track.ar)}`
           navigator.clipboard?.writeText(text).then(
             () => toast('歌曲信息已复制'),
             () => toast('复制失败')
@@ -183,7 +184,7 @@ function AppleMusicTargets({ track }: { track: Track }) {
       if (!r.ok) toast(j.error || '添加失败')
       else if (st === 'added') {
         setDone((d) => ({ ...d, [name]: 'added' }))
-        toast(`已加入 Apple Music「${name}」`)
+        toast(`已加入 Apple Music「${toSimplified(name)}」`)
       } else if (st === 'exists') {
         setDone((d) => ({ ...d, [name]: 'exists' }))
         toast('该曲目已在此歌单中')
@@ -226,7 +227,7 @@ function AppleMusicTargets({ track }: { track: Track }) {
           return (
             <button key={pl.name} className="menu__item" onClick={() => add(pl.name)}>
               <IconApple size={15} style={{ color: 'var(--text-3)' }} />
-              <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pl.name}</span>
+              <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{toSimplified(pl.name)}</span>
               {busy === pl.name ? (
                 <span style={{ fontSize: 'calc(11px * var(--fs))', color: 'var(--text-3)' }}>添加中…</span>
               ) : st === 'missing' ? (
@@ -320,7 +321,7 @@ export function ModalRoot() {
         toast('歌单已更新')
       } else {
         const pl = userStore.createPlaylist(name, desc, modal.track ? [modal.track] : [])
-        toast(modal.track ? `已创建歌单并添加「${modal.track.t}」` : '歌单已创建')
+        toast(modal.track ? `已创建歌单并添加「${toSimplified(modal.track.t)}」` : '歌单已创建')
         navigate(href.playlist(pl.id))
       }
       close()
@@ -392,7 +393,7 @@ export function ModalRoot() {
         <div className="modal__desc" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <img src={artwork(track.art, 80)} alt="" style={{ width: 40, height: 40, borderRadius: 6 }} />
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {track.t} · {track.ar}
+            {toSimplified(track.t)} · {toSimplified(track.ar)}
           </span>
         </div>
         <button
@@ -419,7 +420,7 @@ export function ModalRoot() {
                     return
                   }
                   userStore.addToPlaylist(pl.id, track)
-                  toast(`已添加到「${pl.name}」`)
+                  toast(`已添加到「${toSimplified(pl.name)}」`)
                   close()
                 }}
               >
@@ -429,7 +430,7 @@ export function ModalRoot() {
                   style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover' }}
                 />
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {pl.name}
+                  {toSimplified(pl.name)}
                 </span>
                 <span style={{ fontSize: 'calc(11px * var(--fs))', color: 'var(--text-3)' }}>
                   {has ? <IconCheck size={15} /> : `${pl.tracks.length} 首`}

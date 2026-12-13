@@ -4,6 +4,7 @@ import { userStore } from '../lib/userstore'
 import { uiStore } from '../lib/ui'
 import { toast } from '../lib/hooks'
 import { href, navigate } from '../lib/router'
+import { toSimplified } from '../lib/simplify'
 import { amFetch, getBridge, isLocalPage } from '../lib/bridge'
 import { IconApple, IconCheck, IconRefresh } from './Icons'
 
@@ -274,10 +275,10 @@ export function AppleMusicModal() {
           totalMatched += hits
         } else {
           skipped++
-          toast(`「${pl.name}」没有匹配到曲目，已跳过`)
+          toast(`「${toSimplified(pl.name)}」没有匹配到曲目，已跳过`)
         }
       } catch (e: any) {
-        toast(`「${pl.name}」导入失败：${e?.message || '未知错误'}`)
+        toast(`「${toSimplified(pl.name)}」导入失败：${e?.message || '未知错误'}`)
       }
     }
 
@@ -417,7 +418,7 @@ export function AppleMusicModal() {
                     >
                       <span className="am__check">{on ? <IconCheck size={14} /> : null}</span>
                       <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                        <span className="am__name">{p.name}</span>
+                        <span className="am__name">{toSimplified(p.name)}</span>
                         <span className="am__sub">
                           {p.count} 首{p.smart ? ' · 智能歌单' : ''}{disabled ? ' · 空歌单' : ''}
                         </span>
@@ -446,7 +447,7 @@ export function AppleMusicModal() {
 
         {phase === 'importing' ? (
           <div className="am__state am__state--col">
-            <div>正在导入「{progress.pl}」</div>
+            <div>正在导入「{toSimplified(progress.pl)}」</div>
             <div className="am__bar">
               <span className="am__fill" style={{ width: `${pct}%` }} />
             </div>
@@ -487,9 +488,9 @@ export function AppleMusicModal() {
                   {misses.slice(0, 80).map((m, i) => (
                     <div key={`${m.pl}-${m.t}-${i}`} className="am__item" style={{ cursor: 'default', padding: '7px 10px' }}>
                       <span style={{ flex: 1, minWidth: 0 }}>
-                        <span className="am__name">{m.t}</span>
+                        <span className="am__name">{toSimplified(m.t)}</span>
                         <span className="am__sub">
-                          {m.ar} · {m.pl} · {reasonLabel(m.reason)}
+                          {toSimplified(m.ar)} · {toSimplified(m.pl)} · {reasonLabel(m.reason)}
                         </span>
                       </span>
                     </div>

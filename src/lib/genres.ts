@@ -3,17 +3,9 @@
  * ---------------------------------------------------------------
  * iTunes 返回的 primaryGenreName 会随区域本地化（如「華語流行樂」），
  * 这里统一转写为简体并与家族归类，供筛选器与画像页分组使用。
+ * 繁简转换统一走 lib/simplify（OpenCC），本文件只保留人工打磨过的显示名。
  */
-
-const SIMPLIFY: [RegExp, string][] = [
-  [/華/g, '华'], [/語/g, '语'], [/樂/g, '乐'], [/獨/g, '独'], [/搖/g, '摇'],
-  [/滾/g, '滚'], [/饒/g, '饶'], [/節/g, '节'], [/藍/g, '蓝'], [/電/g, '电'],
-  [/鄉/g, '乡'], [/謠/g, '谣'], [/聲/g, '声'], [/帶/g, '带'], [/傳/g, '传'],
-  [/統/g, '统'], [/國/g, '国'], [/灣/g, '湾'], [/龐/g, '庞'], [/類/g, '类'],
-  [/靈/g, '灵'], [/紀/g, '纪'], [/輕/g, '轻'], [/劇/g, '剧'], [/歌/g, '歌'],
-  [/藝/g, '艺'], [/術/g, '术'], [/動/g, '动'], [/遊/g, '游'], [/戲/g, '戏'],
-  [/後/g, '后'], [/進/g, '进'], [/實驗/g, '实验'], [/數/g, '数'], [/碼/g, '码'],
-]
+import { toSimplified } from './simplify'
 
 const GENRE_DISPLAY: Record<string, string> = {
   '華語流行樂': '华语流行',
@@ -107,9 +99,7 @@ const FAMILIES: { id: string; label: string; keys: string[] }[] = [
 ]
 
 export function simplify(text: string): string {
-  let out = text
-  for (const [re, rep] of SIMPLIFY) out = out.replace(re, rep)
-  return out
+  return toSimplified(text)
 }
 
 export function genreLabel(raw: string | undefined): string {

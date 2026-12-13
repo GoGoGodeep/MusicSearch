@@ -5,6 +5,7 @@ import { uiStore, useUI } from '../lib/ui'
 import { toggleLike } from '../lib/playback'
 import { href, navigate } from '../lib/router'
 import { artwork } from '../lib/genres'
+import { toSimplified } from '../lib/simplify'
 import { openTrackMenu } from './Menus'
 import {
   IconPlay,
@@ -117,8 +118,8 @@ export function Volume() {
 /* ── 设备切换 ─────────────────────────────────────────── */
 
 const DEVICES = [
-  { id: 'web', name: '此电脑 · Web Player', icon: IconMonitor, hint: '正在播放' },
-  { id: 'phone', name: 'iPhone 15 Pro', icon: IconPhone, hint: 'Echo App' },
+  { id: 'web', name: '此电脑 · 网页播放器', icon: IconMonitor, hint: '正在播放' },
+  { id: 'phone', name: 'iPhone 15 Pro', icon: IconPhone, hint: 'Echo 应用' },
   { id: 'speaker', name: '客厅音箱', icon: IconSpeaker, hint: 'Wi-Fi 连接' },
 ]
 
@@ -231,9 +232,9 @@ export function PlayerBar() {
           {track ? <img src={artwork(track.art, 120)} alt="" /> : <IconNote size={20} />}
         </div>
         <div className="playerbar__info">
-          <div className="playerbar__title">{track?.t || '未在播放'}</div>
+          <div className="playerbar__title">{track ? toSimplified(track.t) : '未在播放'}</div>
           <div className="playerbar__artist">
-            {track?.ar || '选择一首开始'}
+            {track ? toSimplified(track.ar) : '选择一首开始'}
           </div>
         </div>
         {track ? (

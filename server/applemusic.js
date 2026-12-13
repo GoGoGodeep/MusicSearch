@@ -39,13 +39,31 @@ const localOnly = (req, res, next) => {
 // 繁体 → 简体：本机「音乐」App 的曲名多为简体，而 iTunes 的 tw / hk 商店返回繁体，
 // 不归一就永远匹配不上（「浮誇 / 陳奕迅」对「浮夸 / 陈奕迅」）。
 const t2s = OpenCC.Converter({ from: 't', to: 'cn' })
+
+/**
+ * OpenCC 之外的异体 / 一词两写折算。
+ * 实测 t2cn 会把「著」原样保留（它本身也是简体常用字，如「著名」），
+ * 「祇」也只转成「祇」，于是「想著你 / 想着你」「祇願一生愛一人 / 只愿一生爱一人」
+ * 这类同曲异写永远对不上；「座標」转出「座标」而非标准的「坐标」同理。
+ * 折算对两侧（查询与本机曲库 / iTunes 结果）一致生效，因此不会造成误配。
+ */
+const FOLD_PHRASE = [[/座标/g, '坐标']]
+const FOLD_CHAR = { 著: '着', 祇: '只', 祗: '只', 衹: '只' }
+
+const fold = (s) => {
+  let v = s
+  for (const [re, to] of FOLD_PHRASE) v = v.replace(re, to)
+  if (/[著祇祗衹]/.test(v)) v = v.replace(/[著祇祗衹]/g, (c) => FOLD_CHAR[c] || c)
+  return v
+}
+
 const simpCache = new Map()
 const simp = (s) => {
   const raw = String(s || '')
   if (!/[\u3400-\u9fff\uf900-\ufaff]/.test(raw)) return raw
   let v = simpCache.get(raw)
   if (v === undefined) {
-    v = t2s(raw)
+    v = fold(t2s(raw))
     if (simpCache.size > 8000) simpCache.clear()
     simpCache.set(raw, v)
   }
@@ -230,6 +248,8 @@ function cacheGet(map, key) {
 }
 
 /** 艺人聚合：同一艺人同一商店只查一次（limit 200，覆盖高产艺人） */
+const ARTIST_LIMIT = 200
+
 async function artistRows(artist, country) {
   const key = normS(artist) + '|' + country
   const hit = cacheGet(artistCache, key)
@@ -238,7 +258,7 @@ async function artistRows(artist, country) {
     term: artist,
     attribute: 'artistTerm',
     entity: 'song',
-    limit: 200,
+    limit: ARTIST_LIMIT,
     country,
     explicit: 'No',
   })
@@ -379,6 +399,9 @@ async function matchOne(q, idx) {
   let lastErr = null
   // 商店是否返回过任何结果：区分「商店里压根没有」与「有结果但都对不上」
   let sawRows = false
+  // 艺人曲目表是否已完整枚举（返回条数未打满上限）：此时仍无曲名命中，
+  // 说明该商店确实没有这首歌，应报「商店无此曲目」而非「曲名差异过大」
+  let artistComplete = false
 
   // 艺人聚合搜索：同一艺人同一商店只查一次；依次尝试候选商店
   if (q.ar) {
@@ -388,7 +411,10 @@ async function matchOne(q, idx) {
         lastErr = err
         continue
       }
-      if (rows.length) sawRows = true
+      if (rows.length) {
+        sawRows = true
+        if (rows.length < ARTIST_LIMIT && rows.length >= 5) artistComplete = true
+      }
       const hit = pickFromRows(rows, q)
       if (hit) return { track: hit, reason: 'ok' }
     }
@@ -425,6 +451,7 @@ async function matchOne(q, idx) {
 
   // 检索本身失败时不能断定曲目不存在，留给前端重试
   if (lastErr) return { track: null, reason: lastErr }
+  if (artistComplete) return { track: null, reason: 'no_result' }
   return { track: null, reason: sawRows ? 'not_found' : 'no_result' }
 }
 

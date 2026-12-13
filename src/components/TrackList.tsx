@@ -6,6 +6,7 @@ import { player } from '../lib/audio'
 import { usePlayer, useProfile } from '../lib/hooks'
 import { playTrack, playAll, toggleLike } from '../lib/playback'
 import { formatDuration, artwork } from '../lib/genres'
+import { toSimplified } from '../lib/simplify'
 import { href, navigate } from '../lib/router'
 import { openTrackMenu } from './Menus'
 import {
@@ -63,11 +64,11 @@ export function TrackRow({ track, index, queue, reason, hideAlbum, onRemove }: R
         <img className="row__art" src={artwork(track.art, 80)} alt="" loading="lazy" />
         <div className="row__texts">
           <div className="row__title">
-            {track.t}
+            {toSimplified(track.t)}
             {track.ex ? <span className="row__badge">E</span> : null}
           </div>
           <div className="row__artist">
-            {track.ar}
+            {toSimplified(track.ar)}
           </div>
         </div>
       </div>
@@ -75,15 +76,15 @@ export function TrackRow({ track, index, queue, reason, hideAlbum, onRemove }: R
       {reason ? (
         <>
           <span className="row__album">
-            {hideAlbum ? '' : track.al}
+            {hideAlbum ? '' : toSimplified(track.al)}
           </span>
-          <span className="row__reason" title={reason}>
-            {reason}
+          <span className="row__reason" title={toSimplified(reason)}>
+            {toSimplified(reason)}
           </span>
         </>
       ) : (
         <span className="row__album">
-          {hideAlbum ? '' : track.al}
+          {hideAlbum ? '' : toSimplified(track.al)}
         </span>
       )}
 
@@ -127,7 +128,7 @@ export function TrackCard({
   return (
     <div className="card" onClick={() => (isCurrent ? player.toggle() : playTrack(track, queue))}>
       <div className="card__cover">
-        <img src={artwork(track.art, 300)} alt={track.t} loading="lazy" />
+        <img src={artwork(track.art, 300)} alt={toSimplified(track.t)} loading="lazy" />
         <button
           className={`card__play${isCurrent && ps.playing ? ' card__play--on' : ''}`}
           aria-label="播放"
@@ -140,8 +141,8 @@ export function TrackCard({
           {isCurrent && ps.playing ? <IconPause size={19} /> : <IconPlay size={19} />}
         </button>
       </div>
-      <div className="card__title">{track.t}</div>
-      <div className="card__sub">{subtitle ?? track.ar}</div>
+      <div className="card__title">{toSimplified(track.t)}</div>
+      <div className="card__sub">{toSimplified(subtitle ?? track.ar)}</div>
     </div>
   )
 }
@@ -190,7 +191,7 @@ export function PlaylistCard({
             ))}
           </div>
         ) : (
-          <img src={artwork(tracks[0]?.art || '', 300)} alt={name} loading="lazy" />
+          <img src={artwork(tracks[0]?.art || '', 300)} alt={toSimplified(name)} loading="lazy" />
         )}
         <button
           className={`card__play${playingThis ? ' card__play--on' : ''}`}
@@ -204,8 +205,8 @@ export function PlaylistCard({
           {playingThis ? <IconPause size={19} /> : <IconPlay size={19} />}
         </button>
       </div>
-      <div className="card__title">{name}</div>
-      <div className="card__sub">{sub}</div>
+      <div className="card__title">{toSimplified(name)}</div>
+      <div className="card__sub">{toSimplified(sub)}</div>
     </div>
   )
 }
@@ -229,12 +230,12 @@ export function Shelf({
     <section className="section">
       <div className="section__head">
         <div>
-          <h3 className="section__title">{title}</h3>
-          {desc ? <p className="section__desc">{desc}</p> : null}
+          <h3 className="section__title">{toSimplified(title)}</h3>
+          {desc ? <p className="section__desc">{toSimplified(desc)}</p> : null}
         </div>
         {more ? (
           <button className="section__more" onClick={onMore}>
-            {more}
+            {toSimplified(more)}
           </button>
         ) : null}
       </div>

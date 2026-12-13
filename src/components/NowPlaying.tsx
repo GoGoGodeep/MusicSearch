@@ -7,6 +7,7 @@ import { usePalette, rgbCss } from '../lib/colors'
 import { toggleLike } from '../lib/playback'
 import { href, navigate } from '../lib/router'
 import { artwork } from '../lib/genres'
+import { toSimplified } from '../lib/simplify'
 import { Lyrics } from './Lyrics'
 import { QueueContent } from './Queue'
 import { Progress, Volume, RepeatButton } from './PlayerBar'
@@ -116,12 +117,12 @@ export function NowPlaying() {
             style={{ transform: swipe.dx ? `translateX(${swipe.dx}px) rotate(${swipe.dx / 30}deg)` : undefined }}
             {...swipe.handlers}
           >
-            <img src={artwork(track.art, 600)} alt={track.t} />
+            <img src={artwork(track.art, 600)} alt={toSimplified(track.t)} />
           </div>
 
           <div className="np__info">
-            <div className="np__title">{track.t}</div>
-            <div className="np__artist">{track.ar}</div>
+            <div className="np__title">{toSimplified(track.t)}</div>
+            <div className="np__artist">{toSimplified(track.ar)}</div>
           </div>
 
           <div className="np__controls">
@@ -243,8 +244,8 @@ export function LyricsOverlay() {
           <img src={artwork(track.art, 120)} alt="" />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="lyricsoverlay__title">{track.t}</div>
-          <div className="lyricsoverlay__artist">{track.ar}</div>
+          <div className="lyricsoverlay__title">{toSimplified(track.t)}</div>
+          <div className="lyricsoverlay__artist">{toSimplified(track.ar)}</div>
         </div>
       </div>
 

@@ -9,6 +9,7 @@ import { uiStore } from '../lib/ui'
 import { player } from '../lib/audio'
 import { playAll } from '../lib/playback'
 import { genreLabel, artwork } from '../lib/genres'
+import { toSimplified } from '../lib/simplify'
 import { href, navigate } from '../lib/router'
 import { TrackRow } from '../components/TrackList'
 import { Empty } from '../components/States'
@@ -97,7 +98,7 @@ export function PlaylistDetail({ lib, cat, id }: Props) {
           {coverArts.length >= 4 ? (
             coverArts.map((a, i) => <img key={i} src={a} alt="" />)
           ) : coverArts.length ? (
-            <img src={coverArts[0]} alt={name} />
+            <img src={coverArts[0]} alt={toSimplified(name)} />
           ) : (
             <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#4527a0,#1ed760)', color: '#fff' }}>
               <IconNote size={64} />
@@ -106,8 +107,8 @@ export function PlaylistDetail({ lib, cat, id }: Props) {
         </div>
         <div className="detailhead__body">
           <div className="detailhead__type">{isMix ? '每日推荐歌单' : '歌单'}</div>
-          <h1 className="detailhead__title">{name}</h1>
-          {desc ? <div className="detailhead__desc">{desc}</div> : null}
+          <h1 className="detailhead__title">{toSimplified(name)}</h1>
+          {desc ? <div className="detailhead__desc">{toSimplified(desc)}</div> : null}
           <div className="detailhead__meta" style={{ marginTop: 10 }}>
             <strong>{isMix ? 'Echo 推荐' : user.settings.displayName}</strong>
             <span>·</span>
