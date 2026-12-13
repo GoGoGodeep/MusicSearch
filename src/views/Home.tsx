@@ -2,7 +2,7 @@
  * 首页 · 为你推荐
  * ---------------------------------------------------------------
  * 主视觉（240–320px）→ 为你推荐（宽屏每行 6 张）→ 数据驱动模块
- * （和你收藏的相似 / 经典）→ 歌单货架（相似音乐 / 编辑精选）。
+ * （和你收藏的相似）→ 歌单货架（相似音乐 / 编辑精选）。
  *
  * 页面只保留一个入口：为你推荐。场景、探索档位与此刻心情都已移除，
  * 排序只由听感画像决定，避免用户在同一条推荐流上反复做选择。
@@ -144,7 +144,7 @@ export function Home({ lib, cat, profiles }: Props) {
   // 跨模块去重：为你推荐出现过的曲目不再进入数据模块
   const shownIds = useMemo(() => new Set(items.slice(0, 16).map((i) => i.track.id)), [items])
   /**
-   * 数据模块（新面孔 / 相似收藏 / 经典 / 小众 / 跨流派 / 最近常听）要额外跑六路召回，
+   * 数据模块（和你收藏的相似）需要额外跑一趟召回，
    * 放在首帧之后用空闲时间计算，并且只跟随当前批次变化，不随单次点赞重算。
    */
   const [modules, setModules] = useState<ReturnType<typeof homeModules>>([])
@@ -163,11 +163,10 @@ export function Home({ lib, cat, profiles }: Props) {
   playlistsRef.current = user.playlists
   useEffect(() => {
     let cancelled = false
-    const reasons = new Set(items.slice(0, 16).map((i) => i.reason).filter(Boolean))
     const run = () => {
       if (cancelled) return
       const p = profileRef.current
-      const next = homeModules(cat, p, p.taste, ctxRef.current, new Set(shownIds), reasons)
+      const next = homeModules(cat, p, ctxRef.current, new Set(shownIds))
       const seedCollections = similarCollections(cat, p.taste, ctxRef.current, playlistsRef.current, 3)
       const liked = likedCollection(cat, p, p.taste, ctxRef.current)
       const similar =

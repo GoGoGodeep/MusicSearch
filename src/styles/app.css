@@ -10919,3 +10919,91 @@ img.img--failed {
 .nav__labelwrap .nav__count {
   margin-left: auto;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   第七轮改版（v17）：移动端底栏五栏 + 触控按压反馈
+   ---------------------------------------------------------------
+   1. 听感画像升为一级入口，固定在底部栏正中（第三栏）
+   2. 歌单 / 画像等一级入口的高亮不再归并到「我的」
+   3. 歌单卡片在触屏上给出明确的按压变色，避免「点了没反应」
+   ═══════════════════════════════════════════════════════════════ */
+
+/* 覆盖 v13 段的四栏网格：五等分，列宽允许压缩到 0 以下不溢出 */
+.mobilebar__items {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.mobilebar__item {
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+/* 按下即变色：与激活态共用强调色，松手后由路由高亮接管 */
+.mobilebar__item:active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 正中入口：圆形强调底衬，激活时反白，视觉上明确它是主入口 */
+.mobilebar__item--center > svg {
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  transition: background 0.15s, color 0.15s;
+}
+.mobilebar__item--center.mobilebar__item--on > svg {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.mobilebar__item--center:active > svg {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@media (max-width: 360px) {
+  .mobilebar__item {
+    font-size: calc(10.5px * var(--fs));
+  }
+  .mobilebar__item--center > svg {
+    padding: 5px;
+  }
+}
+
+/* 歌单卡片：触屏按压时整卡改用强调底与强调边框，文字同步变强调色 */
+.minecard,
+.entrycard,
+.plcard {
+  -webkit-tap-highlight-color: transparent;
+}
+.minecard:active,
+.entrycard:active,
+.plcard:active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  transition: background 0.08s, border-color 0.08s;
+}
+.minecard:active .minecard__name,
+.entrycard:active .entrycard__name,
+.plcard:active .plcard__name {
+  color: var(--accent);
+}
+
+/* ── 应用图标（v18 追加）：站点图标与侧栏 / 启动页 / 欢迎页统一用同一张图 ── */
+.brand__mark,
+.boot__mark,
+.welcomepage__mark {
+  overflow: hidden;
+  background: #1c0115;
+}
+.brand__mark img,
+.boot__mark img,
+.welcomepage__mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}

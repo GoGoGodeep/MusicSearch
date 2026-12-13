@@ -23,7 +23,6 @@ import {
   IconLibrary,
   IconUser,
   IconHeart,
-  IconWave,
   IconSettings,
   IconChevronLeft,
   IconChevronRight,
@@ -82,7 +81,7 @@ export function Sidebar({ route }: { route: Route }) {
           aria-label="Echo 首页"
           title="Echo"
         >
-          <IconWave size={18} />
+          <img src="/app-icon.png" alt="" />
         </button>
         {!rail ? (
           <div className="brand__text">
@@ -285,16 +284,20 @@ export function TopBar({ title, scrolled }: { title: string; scrolled: boolean }
 
 export function MobileTabBar({ route }: { route: Route }) {
   const active = navIdOf(route)
-  // 底部四栏：首页 / 智能电台 / 歌单 / 我的。
-  // 画像、收藏、设置与平台连接都收进「我的」。
-  const tabs = [
+  // 底部五栏，听感画像固定在正中：首页 / 智能电台 / 画像 / 歌单 / 我的。
+  // 收藏、设置与平台连接仍收进「我的」。
+  const tabs: (NavItem & { center?: boolean })[] = [
     { id: 'home', label: '首页', icon: IconHome, to: href.home },
     { id: 'radio', label: '智能电台', icon: IconRadio, to: href.radio },
+    { id: 'persona', label: '听感画像', icon: IconSparkle, to: href.persona, center: true },
     { id: 'playlists', label: '歌单', icon: IconLibrary, to: href.playlists },
     { id: 'profile', label: '我的', icon: IconUser, to: href.profile },
   ]
-  const MINE = new Set(['profile', 'liked', 'playlists', 'playlist', 'settings', 'persona', 'prefs'])
-  const activeId = MINE.has(active) ? 'profile' : active === 'search' || active === 'ai' ? '' : active
+  // 只有「我的」下的二级页需要归并；歌单详情由 navIdOf 归到 playlists，
+  // 画像是一级入口，不能被归并到「我的」，否则点歌单/画像时高亮不跟随。
+  const MINE = new Set(['liked', 'settings'])
+  const TAB_IDS = new Set(tabs.map((t) => t.id))
+  const activeId = MINE.has(active) ? 'profile' : TAB_IDS.has(active) ? active : ''
 
   return (
     <nav className="mobilebar">
@@ -304,8 +307,10 @@ export function MobileTabBar({ route }: { route: Route }) {
           return (
             <button
               key={t.id}
-              className={`mobilebar__item${activeId === t.id ? ' mobilebar__item--on' : ''}`}
+              className={`mobilebar__item${t.center ? ' mobilebar__item--center' : ''}${activeId === t.id ? ' mobilebar__item--on' : ''}`}
               onClick={() => navigate(t.to)}
+              aria-current={activeId === t.id ? 'page' : undefined}
+              aria-label={t.label}
             >
               <Icon size={22} />
               {t.label}

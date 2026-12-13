@@ -27,7 +27,6 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconClose,
-  IconWave,
   IconPlay,
 } from './Icons'
 
@@ -57,7 +56,7 @@ export function Welcome({ cat }: { cat: Catalog }) {
       <div className="welcomepage__inner">
         <div className="welcomepage__brand">
           <span className="welcomepage__mark">
-            <IconWave size={20} />
+            <img src="/app-icon.png" alt="" />
           </span>
           <span className="welcomepage__name">Echo</span>
         </div>
@@ -200,7 +199,7 @@ export function PreferenceWizard({
       <aside className="prefwizard__rail">
         <div className="prefwizard__brand">
           <span className="welcomepage__mark">
-            <IconWave size={17} />
+            <img src="/app-icon.png" alt="" />
           </span>
           <span>偏好设置</span>
         </div>

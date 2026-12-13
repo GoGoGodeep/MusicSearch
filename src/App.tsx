@@ -36,7 +36,7 @@ import { Profile } from './views/Profile'
 const Persona = lazy(() => import('./views/Persona').then((m) => ({ default: m.Persona })))
 const Settings = lazy(() => import('./views/Settings').then((m) => ({ default: m.Settings })))
 const AISearch = lazy(() => import('./views/AISearch').then((m) => ({ default: m.AISearch })))
-import { IconWave, IconNote, IconHeart, IconClose, IconChevronDown } from './components/Icons'
+import { IconNote, IconHeart, IconClose, IconChevronDown } from './components/Icons'
 
 /* 右侧面板：正在播放 */
 function PanelPlaying() {
@@ -148,11 +148,9 @@ export default function App() {
   const route = useRoute()
   const ui = useUI()
   const profile = useProfile()
-  const ps = usePlayer()
   const user = useUser()
   const { settings } = user
   const toastState = useToastState()
-  const autoPanel = useRef(false)
 
   const routeKey = JSON.stringify(route)
 
@@ -326,6 +324,14 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [])
 
+  // iOS Safari 需要文档上存在 touchstart 监听才会稳定触发 :active，
+  // 空监听只用于启用歌单卡片与底栏的按压变色，不改变任何交互逻辑。
+  useEffect(() => {
+    const noop = () => {}
+    document.addEventListener('touchstart', noop, { passive: true })
+    return () => document.removeEventListener('touchstart', noop)
+  }, [])
+
   /**
    * 全局键盘：空格播放/暂停，左右快进快退，上下调音量。
    * 输入框、文本域、可编辑区域与已有键盘控件（按钮 / 滑块）优先处理按键。
@@ -391,14 +397,7 @@ export default function App() {
     setScrolled(false)
   }, [routeKey])
 
-  // 宽屏下首次开始播放时展开队列；之后完全由用户控制，避免面板反复弹出
-  useEffect(() => {
-    if (autoPanel.current || !ps.current) return
-    autoPanel.current = true
-    if (!uiStore.getSnapshot().panel && window.matchMedia('(min-width: 1440px)').matches) {
-      uiStore.setPanel('queue')
-    }
-  }, [ps.current])
+  // 播放不再自动展开右侧队列面板；面板只由播放栏按钮 / 面板标签显式打开
 
   const cat = useMemo(() => {
     if (!lib) return null
@@ -420,7 +419,7 @@ export default function App() {
   if (err) {
     return (
       <div className="boot">
-        <div className="boot__mark"><IconWave size={26} /></div>
+        <div className="boot__mark"><img src="/app-icon.png" alt="" /></div>
         <div className="boot__err">
           {err}
           <br />

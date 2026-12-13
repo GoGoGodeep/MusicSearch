@@ -1,0 +1,13 @@
+{
+  "name": "Echo · 音乐发现",
+  "short_name": "Echo",
+  "description": "沉浸式音乐流媒体：搜索发现、个性化推荐、歌单与播放队列",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1c0115",
+  "theme_color": "#1c0115",
+  "icons": [
+    { "src": "/app-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
