@@ -1,21 +1,68 @@
-# Echo · 个性化音乐推荐引擎
+<div align="center">
+  <h1>🎧 Echo · 个性化音乐推荐引擎</h1>
+  <p><strong>一句话描述想听的，剩下的交给本地推荐引擎。</strong></p>
+  <p>
+    <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-18.3-61DAFB?logo=react&amp;logoColor=white" alt="React 18"></a>
+    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript 5.7"></a>
+    <a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite-6-646CFF?logo=vite&amp;logoColor=white" alt="Vite 6"></a>
+    <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node-%E2%89%A520-339933?logo=node.js&amp;logoColor=white" alt="Node 20+"></a>
+    <a href="data/library.json"><img src="https://img.shields.io/badge/Tracks-4906-ff4f8b" alt="4906 首曲目"></a>
+    <a href="design-screenshots/v16/qa-v16.json"><img src="https://img.shields.io/badge/QA%20v16-10%2F10-brightgreen" alt="QA 10/10"></a>
+    <a href="https://echo-taste.app.workbuddy.host/?sharecode=RGRTB7J2KY"><img src="https://img.shields.io/badge/Live-Demo-ff4f8b?logo=safari&amp;logoColor=white" alt="在线体验"></a>
+  </p>
+</div>
 
-Echo 是一个可自托管的音乐发现与播放 Web 应用：搜索全网曲目、生成个性化推荐与每日歌单、查看歌词、管理播放队列，并可与 macOS 本机「音乐」App 的歌单双向打通。
+Echo 是一个可自托管的音乐发现与播放 Web 应用：搜索全网曲目、生成个性化推荐与每日歌单、查看歌词、管理播放队列，并可与 macOS 本机「音乐」App 的歌单双向打通。🌐 **[在线体验](https://echo-taste.app.workbuddy.host/?sharecode=RGRTB7J2KY)**
 
-曲库与试听来自 iTunes 公开接口（无需任何密钥），推荐完全在浏览器本地计算，听歌偏好不向服务端上报。自然语言解析默认在本地完成；只有显式选择「云端模型」且服务端配置了密钥时，才会把那一句话发送出去。
+曲库与试听来自 iTunes 公开接口（无需任何密钥），推荐完全在浏览器本地计算，听歌偏好不向服务端上报。自然语言解析默认在本地完成；只有显式选择「云端模型」且服务端配置了密钥时，才会把那一句话发送出去。🔒
 
-## 功能特性
+<p align="center">
+  <img src="design-screenshots/v16/readme-home-light.png" alt="Echo 推荐首页 · 浅色主题">
+</p>
+
+<p align="center"><sub>推荐首页：主视觉、为你推荐、相似音乐货架 · 1440 × 900</sub></p>
+
+## 🗂️ 目录
+
+- [界面一览](#-界面一览)
+- [功能特性](#-功能特性)
+- [技术栈](#-技术栈)
+- [快速开始](#-快速开始)
+- [常用脚本](#-常用脚本)
+- [环境变量](#-环境变量)
+- [接口一览](#-接口一览)
+- [Apple Music 本机桥接](#-apple-music-本机桥接)
+- [推荐引擎简述](#-推荐引擎简述)
+- [下一轮接口约定](#-下一轮接口约定)
+- [项目结构](#-项目结构)
+- [数据与隐私](#-数据与隐私)
+- [已知限制](#-已知限制)
+- [致谢与数据来源](#-致谢与数据来源)
+
+## 🖼️ 界面一览
+
+| 🌙 深色主题 | ✨ 一句话搜索 |
+| :---: | :---: |
+| ![深色主题首页](design-screenshots/v16/readme-home-dark.png) | ![自然语言搜索结果](design-screenshots/v16/readme-ai-search.png) |
+
+| 📋 曲目菜单与播放队列 | 📱 移动端 |
+| :---: | :---: |
+| ![曲目菜单](design-screenshots/v16/menu.png) | <img src="design-screenshots/v16/readme-mobile.png" alt="移动端首页" width="240"> |
+
+<sub>截图取自 v16 版本，另有 [完整验收截图集](design-screenshots/v16) 可查阅。</sub>
+
+## ✨ 功能特性
 
 - **首次访问**：欢迎页三个入口——「开始探索」直接进首页、「定制我的音乐偏好」进入分步向导、「导入已有歌单」走 Apple Music 授权路径。不填任何偏好也能立刻播放第一首。
 - **偏好向导**：流派、歌手、歌曲、语言地区四步，每步可跳过、可返回，选择保存在同一份状态里；歌手与歌曲用真实封面、支持搜索与多选。
-- **推荐首页（只有一个入口：为你推荐）**：封面主色驱动的 240–320px 主视觉（问候、人格、真实推荐理由、播放/换一批/收藏、可切换封面），宽屏每行 6 张的推荐卡（「为什么推荐」可展开依据），以及跨模块去重后的新面孔、相似收藏、经典、小众、跨流派、最近常听模块。推荐批次「一批到底」：只有点「换一批」、切换曲库或改动屏蔽名单才重算，播放、收藏、跳过不会让列表重排。
+- **推荐首页（只有一个入口：为你推荐）**：封面主色驱动的 240–320px 主视觉（问候、人格、真实推荐理由、播放/换一批/收藏、可切换封面），宽屏每行 6 张的推荐卡（「为什么推荐」可展开依据），以及由空闲回调生成的两组歌单货架（相似音乐 / 编辑精选）。推荐批次「一批到底」：只有点「换一批」、切换曲库或改动屏蔽名单才重算，播放、收藏、跳过不会让列表重排。
 - **全局搜索**：顶栏 `/` 或 ⌘K 唤起浮层，覆盖歌曲、歌手、专辑、流派，带联想、搜索历史与分类结果页；曲库匹配不足时可显式触发 iTunes 实时搜索并标注来源。
-- **AI 搜索（第三轮）**：一句话 → 结构化条件 → 真实曲库检索 → 画像排序 → 可播放歌单。解析流派、情绪强度、场景、语言、年代、编制、节奏、参考曲目/艺人、探索倾向与排除项；条件以可删除的筛选项展示，支持「再安静一点 / 换成纯音乐 / 多一些吉他 / 不要重复歌手 / 再冷门一点」这类追问，可撤销与重置。无模型密钥时走本地词典与规则，结果完全一致可用；配置模型后只把这句话发给服务端，不上传画像与播放历史。参考曲目必须能在本地目录解析，找不到就明确提示而不是编造相似结果；「无人声」等无法逐曲核对的条件会标注元数据边界并给出放宽项。
+- **AI 搜索**：一句话 → 结构化条件 → 真实曲库检索 → 画像排序 → 可播放歌单。解析流派、情绪强度、场景、语言、年代、编制、节奏、参考曲目/艺人、探索倾向与排除项；条件以可删除的筛选项展示，支持「再安静一点 / 换成纯音乐 / 多一些吉他 / 不要重复歌手 / 再冷门一点」这类追问，可撤销与重置。无模型密钥时走本地词典与规则，结果完全一致可用；配置模型后只把这句话发给服务端，不上传画像与播放历史。参考曲目必须能在本地目录解析，找不到就明确提示而不是编造相似结果；「无人声」等无法逐曲核对的条件会标注元数据边界并给出放宽项。
 - **智能电台**：只保留两条队列——「以此曲为起点」与「我的口味电台」，卡片标注起点与曲目数，队列播完按相似度自动续播。
-- **音乐库**：收藏、最近播放、歌单（我的歌单 + 推荐集合）各自独立成页。
-- **歌单推荐**：为你精选 / 相似音乐 / 风格探索 / 场景歌单 / 编辑精选 / 我的歌单，卡片带真实听感贴合度、推荐理由、播放与收藏；生成歌单均有独立详情页。
+- **音乐库**：收藏、歌单、听感画像各自独立成页；推荐歌单集合移入首页货架。
+- **歌单推荐**：首页两组货架——相似音乐与编辑精选（实时热榜精选 / 新发行 / 低频好曲），歌单页只保留「我的歌单」；卡片带推荐理由，收藏走封面左下角圆钮，生成歌单均有独立详情页。
 - **听感画像**：八种音乐人格（深海静默、城市夜行者、浪漫主义者、灵魂漫游者、失真主义者、声音探索者、古典收藏家、节奏追逐者），每种有独立主色、插画、描述与关键特征，样本不足标「初步画像」；近 7 天 / 30 天 / 全部时间三档窗口，展示四轴雷达、流派、语言、年代、歌手排行、收听时段、探索比例与播放收藏趋势；带时间与算法版本的画像快照可比较新增流派、变化最大的流派、新歌手与人格变化，并生成 1080×1440 的可下载人格海报（不含身份信息与逐条记录）。另有「求新 / 主流 / 宽容度」三参数调节，预览使用固定批次种子，确认后锁定。
-- **我的（个人中心）**：移动端底部四栏（首页 / 智能电台 / 歌单 / 我的）下，画像、收藏、歌单、最近播放、设置与平台连接都收敛到这里；桌面侧栏仍可直达各页。
+- **我的（个人中心）**：移动端底部四栏（首页 / 智能电台 / 歌单 / 我的）下，画像、收藏、歌单、设置与平台连接都收敛到这里；桌面侧栏仍可直达各页。
 - **歌单详情**：来源、曲目数、总时长、贴合度，列表下方「基于这个歌单，继续发现音乐」给出相近曲目、相似歌单与相关专辑。
 - **全屏播放器**：大封面、渐变、歌词 / 相似歌曲 / 歌曲详情三栏，以及喜欢 / 不喜欢 / 不再推荐该歌手 / 相似歌曲 / 生成电台，全部写入推荐反馈链路；收藏、不喜欢、屏蔽歌手与「减少此类推荐」都会弹出可撤销提示，且不打断正在播放的音频。
 - **歌词**：服务端代理 LRCLIB；整曲都在试听范围内时按原时间轴同步。片段起点未知时关闭自动高亮与跳转，提供「以当前进度对齐」的一次性校准，偏移量按曲目存在本机。
@@ -30,7 +77,7 @@ Echo 是一个可自托管的音乐发现与播放 Web 应用：搜索全网曲�
 - **加载与性能**：导航/播放器/骨架先渲染，曲库与目录异步就绪后替换；长列表分页；请求合并与过期查询丢弃；实测对比见 `perf/v13-report.md`。
 - **曲库自动保鲜**：曲库超过 24 小时未更新时，服务端后台自动重采。
 
-## 技术栈
+## 🛠️ 技术栈
 
 | 层 | 选型 |
 | --- | --- |
@@ -39,7 +86,7 @@ Echo 是一个可自托管的音乐发现与播放 Web 应用：搜索全网曲�
 | 数据 | iTunes Search API（曲库 / 搜索 / 试听）、LRCLIB（歌词）、AppleScript（Apple Music） |
 | 本地存储 | localStorage + IndexedDB |
 
-## 快速开始
+## 🚀 快速开始
 
 ```bash
 # 1. 安装依赖
@@ -52,13 +99,13 @@ npm run dev
 npm run serve        # 等价于 npm run build && node server/index.js
 ```
 
-仓库已附带一份曲库（`data/library.json`，约 4800 首），开箱即可运行；如需重新采集：
+仓库已附带一份曲库（`data/library.json`，4906 首），开箱即可运行；如需重新采集：
 
 ```bash
 npm run collect      # 采集 + 精炼，产出 data/library.json
 ```
 
-## 常用脚本
+## 📜 常用脚本
 
 | 命令 | 作用 |
 | --- | --- |
@@ -71,7 +118,7 @@ npm run collect      # 采集 + 精炼，产出 data/library.json
 | `npm run bridge` | 启动本机桥接服务并拉起公网隧道（macOS） |
 | `npm run typecheck` | TypeScript 类型检查 |
 | `npm run test:engine` | 推荐引擎验收（28 项，固定候选集与种子，含前后对照报告） |
-| `npm run qa:ui` | 当前 UI 回归（v14，19 项：入口收敛、批次稳定、播放不重置、侧栏与搜索排版） |
+| `npm run qa:ui` | 当前 UI 回归（v16，10 项：编辑精选收敛、歌单卡宽度、菜单落点与侧栏 Dock） |
 | `npm run qa:ui:v12` | 第二轮 UI 与交互回归（24 项） |
 | `npm run qa:ui:v13` | 第三轮回归（71 项：AI 搜索四组查询与追问、375/390/768/1440、手势、歌词/队列/收藏、隐私、导出导入、懒加载页面） |
 | `npm run test:nlq` | 自然语言解析与检索验收（50 项，固定曲库与种子） |
@@ -80,10 +127,12 @@ npm run collect      # 采集 + 精炼，产出 data/library.json
 | `npm run qa:ui:legacy` | 旧版六页回归脚本（历史基线，仅作对照） |
 | `npm run shots:v12` | 生成第二轮设计截图（1440 / 390、深浅主题） |
 | `npm run shots:v14` | 生成 v14 截图基线（桌面深浅主题 / 移动端首页与我的） |
+| `npm run shots:v16` | 生成 v16 视觉核对截图（首页 / 货架 / 侧栏 / 曲目菜单） |
+| `npm run shots:readme` | 重拍 README 配图（桌面浅深色 / AI 搜索 / 移动端） |
 
 `scripts/` 下另有 `probe*.mjs`、`qa-*.mjs`、`smoke*.mjs`、`design-shots.mjs` 等调试与回归脚本（基于 puppeteer-core），属于开发辅助工具。
 
-## 环境变量
+## ⚙️ 环境变量
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -100,7 +149,7 @@ npm run collect      # 采集 + 精炼，产出 data/library.json
 | `ECHO_TUNNEL` | `localhost.run` | 隧道方式，可选 `cloudflared` / `none` |
 | `CLOUDFLARED_PATH` | `tools/cloudflared` | cloudflared 二进制路径 |
 
-## 接口一览
+## 🔌 接口一览
 
 | 方法与路径 | 说明 |
 | --- | --- |
@@ -118,14 +167,14 @@ npm run collect      # 采集 + 精炼，产出 data/library.json
 | `POST /api/applemusic/add` | 把曲目写入本机资料库 |
 | `POST /api/applemusic/open` | 在本机「音乐」App 中打开曲目 |
 
-## Apple Music 本机桥接
+## 🍎 Apple Music 本机桥接
 
 Apple Music 能力依赖 AppleScript 读写本机「音乐」App，只能在 macOS 上执行：
 
 - **本机使用**：页面来自回环地址时同源调用，无需配置；主服务对 `/api/applemusic/*` 只放行 `127.0.0.1`。
 - **线上使用**：在本机运行 `npm run bridge`，它会启动 `server/bridge.js`（默认 `127.0.0.1:3101`，Bearer 令牌 + Origin 白名单）并拉起隧道（默认 localhost.run，可切 cloudflared）。把终端打印的「地址 + 令牌」填到线上 **设置 → Apple Music → 云端连接本机** 即可。隧道地址变化时需在设置里更新一次。
 
-## 推荐引擎简述
+## 🧠 推荐引擎简述
 
 排序由六项归一化到 0–1 的特征加权（`src/lib/engine.ts`）：
 
@@ -156,7 +205,7 @@ Apple Music 能力依赖 AppleScript 读写本机「音乐」App，只能在 mac
 汉字，同屏去重，没有证据时直接隐藏。原声度高只说明编制偏原声，带 vocal 标签的
 曲目不会被写成「原声器乐」（Frank Sinatra《Send In the Clowns》的回归点）。
 
-## 下一轮接口约定
+## 🔗 下一轮接口约定
 
 第三轮（场景排序、自然语言搜索）可直接复用以下既有接口，不需要改动存储格式：
 
@@ -167,7 +216,7 @@ Apple Music 能力依赖 AppleScript 读写本机「音乐」App，只能在 mac
 - **搜索入口**：`src/lib/catalog.ts` 的 `searchCatalog(cat, q, playlists)` 返回 `{ tracks, albums, artists, playlists, genres }`，自然语言解析可在调用前把查询转成结构化条件。
 - **偏好种子**：`StoredProfile.seedPrefs`（流派 / 歌手 / 歌曲 ID / 语言地区 / 场景）与 `src/lib/seedPreferences.ts` 的 `buildSeedTaste`；探索档位在 `SessionState.explore`（`sessionStore.setExplore`），画像快照在 `src/lib/snapshots.ts`（`ENGINE_VERSION = echo-reco-2.0`）。
 
-## 项目结构
+## 📁 项目结构
 
 ```
 ├── index.html              # Vite 入口
@@ -185,23 +234,31 @@ Apple Music 能力依赖 AppleScript 读写本机「音乐」App，只能在 mac
 │   │                       # modules（首页数据模块）、profile、userstore…
 │   └── styles/app.css
 ├── server/                 # 与旧版一致：主服务、采集、精炼、流派语义、歌词、Apple Music、桥接
-├── scripts/                # qa-v11（第一轮验收）、qa-v6（旧基线）、桥接与调试脚本
+├── scripts/                # qa-v16（当前验收）、qa-v11（第一轮基线）、桥接与调试脚本
 ├── data/                   # library.json（曲库）、library.raw.json.gz（原始备份）
 ├── webroot/                # 前端构建产物（由 npm run build 生成）
-└── design-screenshots/     # 界面截图（v11 为第一轮产物）
+└── design-screenshots/     # 界面截图（v16 为当前基线，含 README 配图）
 ```
 
-## 数据与隐私
+## 🔒 数据与隐私
 
 - 听歌偏好、歌单、收藏、设置全部保存在浏览器本地（localStorage + IndexedDB），不向服务端上报；换设备用设置里的 JSON 导出/导入迁移。
 - 曲库 `data/library.json` 与试听链接来自 iTunes 公开接口；试听为约 30 秒片段，不提供完整歌曲。
 - 歌词来自 LRCLIB 公开库；试听片段起点未知时不猜测对齐：整曲都在 45 秒内才自动同步，否则需用户校准一次，校准前关闭自动高亮与跳转。
 - 桥接令牌（`data/bridge-token.txt`）与隧道地址（`data/bridge-url.txt`）已被 `.gitignore` 排除，不会进入版本库。
 
-## 已知限制
+## ⚠️ 已知限制
 
 - 播放内容为 30 秒试听片段，非完整曲目；界面只称「试听完成」，不宣称整曲听完。
 - 探索比例在「全部时间」窗口无法区分首次与复访，改用近 30 天口径并在界面注明。
 - 曲库的听感四轴来自流派语义映射，不是真实音频分析；因此文案只使用可核对的相对描述。
 - Apple Music 链接与桥接仅支持 macOS。
 - 曲库依赖 iTunes 公开接口的可用性与返回字段，接口变动时需相应调整采集器。
+
+## 🙏 致谢与数据来源
+
+- 曲目元数据与 30 秒试听：[iTunes Search API](https://performance-partners.apple.com/search-api)
+- 歌词：[LRCLIB](https://lrclib.org/)
+- 推荐、画像与偏好档案均在浏览器本地计算，不依赖第三方分析服务。
+
+<sub>本项目仅用于学习与自托管演示；曲目版权归各权利人所有。</sub>

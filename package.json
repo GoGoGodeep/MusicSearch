@@ -26,6 +26,7 @@
     "shots:v12": "node scripts/shot-v12.mjs",
     "shots:v14": "node scripts/shot-v14.mjs",
     "shots:v16": "node scripts/shot-v16.mjs",
+    "shots:readme": "node scripts/shot-readme.mjs",
     "test:nlq": "tsx scripts/test-nlq.ts",
     "perf:v13": "node scripts/perf-v13.mjs"
   },
