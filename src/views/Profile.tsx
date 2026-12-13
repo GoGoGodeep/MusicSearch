@@ -17,7 +17,6 @@ import { Section } from '../components/Cards'
 import { PRIVACY_EFFECTS } from '../lib/privacy'
 import {
   IconHeart,
-  IconClock,
   IconLibrary,
   IconSettings,
   IconSparkle,
@@ -58,7 +57,6 @@ export function Profile({ lib, cat }: { lib: Library; cat: Catalog }) {
     { id: 'persona', label: '听感画像', hint: '八种人格 · 四轴雷达 · 时间窗对比', icon: IconSparkle, to: href.persona },
     { id: 'liked', label: '收藏', hint: `${stats.likes} 首 · 正向偏好来源`, icon: IconHeart, to: href.liked },
     { id: 'playlists', label: '歌单', hint: `${stats.playlists} 个 · 可作相似推荐中心`, icon: IconLibrary, to: href.playlists },
-    { id: 'recent', label: '最近播放', hint: `${profile.recent.length} 首 · 按播放顺序`, icon: IconClock, to: href.recent },
     { id: 'settings', label: '设置', hint: '偏好、播放、外观与数据', icon: IconSettings, to: href.settings },
   ]
 
@@ -92,7 +90,6 @@ export function Profile({ lib, cat }: { lib: Library; cat: Catalog }) {
           { num: String(stats.likes), label: '收藏曲目' },
           { num: String(stats.playlists), label: '我的歌单' },
           { num: String(stats.plays), label: '累计播放' },
-          { num: String(profile.recent.length), label: '最近播放' },
         ].map((o) => (
           <div className="overview__cell" key={o.label}>
             <div className="overview__num">{o.num}</div>

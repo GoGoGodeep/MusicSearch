@@ -28,7 +28,6 @@ import { SearchOverlay, SearchView } from './components/Search'
 import { Home } from './views/Home'
 import { Radio } from './views/Radio'
 import { Liked } from './views/Liked'
-import { Recent } from './views/Recent'
 import { Playlists } from './views/Playlists'
 import { PlaylistDetail } from './views/PlaylistDetail'
 import { Profile } from './views/Profile'
@@ -88,7 +87,6 @@ const TITLES: Record<string, string> = {
   playlist: '歌单详情',
   playlists: '歌单',
   liked: '收藏',
-  recent: '最近播放',
   profile: '个人中心',
   settings: '设置',
   persona: '听感画像',
@@ -480,9 +478,6 @@ export default function App() {
       break
     case 'liked':
       view = <Liked cat={cat} />
-      break
-    case 'recent':
-      view = <Recent cat={cat} />
       break
     case 'search':
       view = <SearchView cat={cat} q={route.q} />

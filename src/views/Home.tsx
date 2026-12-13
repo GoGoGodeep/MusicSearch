@@ -2,13 +2,16 @@
  * 首页 · 为你推荐
  * ---------------------------------------------------------------
  * 主视觉（240–320px）→ 为你推荐（宽屏每行 6 张）→ 数据驱动模块
- * （新面孔 / 相似收藏 / 经典 / 小众 / 跨流派 / 最近常听）。
+ * （和你收藏的相似 / 经典）→ 歌单货架（相似音乐 / 编辑精选）。
  *
  * 页面只保留一个入口：为你推荐。场景、探索档位与此刻心情都已移除，
  * 排序只由听感画像决定，避免用户在同一条推荐流上反复做选择。
+ * 新面孔 / 小众 / 跨流派 / 最近常听已整段删除，歌单形态的延伸改由
+ * 「相似音乐」与「编辑精选」承担，它们从歌单页移入本页。
  *
  * 推荐批次是「一批到底」的：只有点「换一批」、切换曲库或改动屏蔽名单才会重算。
  * 播放、收藏、跳过不会让当前这一批曲目重排——列表在操作后保持原位。
+ * 歌单货架与数据模块同样只在批次变化时重算，避免点赞触发整页重排。
  *
  * 页面上的每个数字都来自真实计算：候选数、模块的种子数量与播放次数。
  * 没有依据的模块直接隐藏，不用占位内容填充版面。
@@ -25,7 +28,17 @@ import type { SceneResult } from '../lib/scenes'
 import { homeModules } from '../lib/modules'
 import { recordRecommendation } from '../lib/recohistory'
 import { mark } from '../lib/perf'
-import { detailedReason, greetingFor, makeCtx, pickHeroes, reasonBasisOf } from '../lib/reco'
+import {
+  detailedReason,
+  editorialCollections,
+  greetingFor,
+  likedCollection,
+  makeCtx,
+  pickHeroes,
+  reasonBasisOf,
+  similarCollections,
+} from '../lib/reco'
+import type { RecoCollection } from '../lib/reco'
 import { sessionStore, useSession } from '../lib/session'
 import { usePalette, rgbCss, themePalette } from '../lib/colors'
 import { useProfile, usePlayer, toast } from '../lib/hooks'
@@ -35,7 +48,7 @@ import { playTrack, toggleLike } from '../lib/playback'
 import { artwork, genreLabel } from '../lib/genres'
 import { toSimplified } from '../lib/simplify'
 import { uiStore } from '../lib/ui'
-import { PickCard, Section, ShelfRow, SongCard } from '../components/Cards'
+import { PickCard, RecoPlaylistCard, Section, ShelfRow, SongCard } from '../components/Cards'
 import { ListActions } from '../components/Lists'
 import {
   IconPlay,
@@ -135,8 +148,19 @@ export function Home({ lib, cat, profiles }: Props) {
    * 放在首帧之后用空闲时间计算，并且只跟随当前批次变化，不随单次点赞重算。
    */
   const [modules, setModules] = useState<ReturnType<typeof homeModules>>([])
+  /**
+   * 歌单货架：相似音乐与编辑精选从歌单页移到首页，和数据模块一起在首帧后的
+   * 空闲时间计算，并且只跟随当前批次变化——点赞与播放不会让它们重排。
+   */
+  const [shelves, setShelves] = useState<{ similar: RecoCollection[]; editorial: RecoCollection[] }>({
+    similar: [],
+    editorial: [],
+  })
   const profileRef = useRef(profile)
   profileRef.current = profile
+  const playlistsKey = user.playlists.map((p) => `${p.id}:${p.tracks.length}`).join('|')
+  const playlistsRef = useRef(user.playlists)
+  playlistsRef.current = user.playlists
   useEffect(() => {
     let cancelled = false
     const reasons = new Set(items.slice(0, 16).map((i) => i.reason).filter(Boolean))
@@ -144,7 +168,17 @@ export function Home({ lib, cat, profiles }: Props) {
       if (cancelled) return
       const p = profileRef.current
       const next = homeModules(cat, p, p.taste, ctxRef.current, new Set(shownIds), reasons)
-      if (!cancelled) setModules(next)
+      const seedCollections = similarCollections(cat, p.taste, ctxRef.current, playlistsRef.current, 4)
+      const liked = likedCollection(cat, p, p.taste, ctxRef.current)
+      const similar =
+        liked && !seedCollections.some((c) => c.id === liked.id)
+          ? [...seedCollections, liked].slice(0, 4)
+          : seedCollections
+      const editorial = editorialCollections(cat, p.taste, 4)
+      if (!cancelled) {
+        setModules(next)
+        setShelves({ similar, editorial })
+      }
     }
     const idle = (window as any).requestIdleCallback as
       | ((cb: () => void, opts?: { timeout: number }) => number)
@@ -155,7 +189,7 @@ export function Home({ lib, cat, profiles }: Props) {
       if (!idle) window.clearTimeout(id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cat, items, blockedKey])
+  }, [cat, items, blockedKey, playlistsKey])
 
   const reroll = () => {
     sessionStore.reroll()
@@ -303,10 +337,37 @@ export function Home({ lib, cat, profiles }: Props) {
         </Section>
       ))}
 
+      {shelves.similar.length ? (
+        <Section
+          title="相似音乐"
+          desc={
+            user.playlists.some((p) => p.tracks.length >= 4)
+              ? '以你已有的歌单为偏好中心，补齐其中没有的相邻作品'
+              : '以「我喜欢的音乐」为偏好中心生成的相邻歌单'
+          }
+        >
+          <ShelfRow wide>
+            {shelves.similar.map((c) => (
+              <RecoPlaylistCard key={c.id} item={c} />
+            ))}
+          </ShelfRow>
+        </Section>
+      ) : null}
+
+      {shelves.editorial.length ? (
+        <Section title="编辑精选" desc="不掺入个人偏好的曲库规则切片，用来校准推荐池的覆盖">
+          <ShelfRow wide>
+            {shelves.editorial.map((c) => (
+              <RecoPlaylistCard key={c.id} item={c} />
+            ))}
+          </ShelfRow>
+        </Section>
+      ) : null}
+
       {!modules.length ? (
         <div className="home__coldline">
           <IconSparkle size={14} />
-          播放、收藏与跳过会解锁更多个性化模块；现在先按听感画像给你一批。
+          播放、收藏与跳过会逐步校准画像；现在先按已有数据给你一批。
         </div>
       ) : null}
     </div>

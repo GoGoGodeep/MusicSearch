@@ -756,14 +756,14 @@ export function Settings() {
         </div>
         <div className="set-row">
           <div>
-            <div className="set-row__name">清空最近播放</div>
-            <div className="set-row__hint">只清列表，不删除收藏与行为记录</div>
+            <div className="set-row__name">清空播放记录</div>
+            <div className="set-row__hint">只清历史，不删除收藏与行为记录；近期兴趣据此衰减</div>
           </div>
           <button
             className="btn btn--ghost btn--sm"
             onClick={() => {
               profileStore.clearRecent()
-              toast('最近播放已清空')
+              toast('播放记录已清空')
             }}
           >
             清空

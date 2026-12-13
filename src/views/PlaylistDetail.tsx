@@ -1,12 +1,9 @@
 import { useMemo } from 'react'
-import type { Library, Track, TasteVector } from '../lib/types'
+import type { Library, Track } from '../lib/types'
 import type { Catalog } from '../lib/catalog'
-import { albumKeyOf, formatTotal } from '../lib/catalog'
-import type { Album } from '../lib/catalog'
-import { playlistRadio, playlistTaste, prefsOf } from '../lib/engine'
+import { formatTotal } from '../lib/catalog'
+import { playlistRadio, prefsOf } from '../lib/engine'
 import {
-  basisText,
-  detailedReason,
   editorialCollections,
   exploreCollections,
   fitOf,
@@ -14,7 +11,6 @@ import {
   makeCtx,
   sceneCollections,
   similarCollections,
-  similarToSeed,
   tasteCollections,
 } from '../lib/reco'
 import { useProfile, usePlayer, toast } from '../lib/hooks'
@@ -22,11 +18,10 @@ import { useUser, userStore } from '../lib/userstore'
 import { uiStore } from '../lib/ui'
 import { player } from '../lib/audio'
 import { playAll } from '../lib/playback'
-import { genreLabel, familyColor, artwork, uniqueArtwork } from '../lib/genres'
+import { genreLabel, familyColor, uniqueArtwork } from '../lib/genres'
 import { toSimplified } from '../lib/simplify'
 import { href, navigate } from '../lib/router'
 import { TrackRow } from '../components/TrackList'
-import { AlbumCard, RecoPlaylistCard, Section, ShelfRow } from '../components/Cards'
 import { Empty } from '../components/States'
 import {
   IconPlay,
@@ -44,27 +39,6 @@ interface Props {
   lib: Library
   cat: Catalog
   id: string
-}
-
-/** 两个口味向量的接近度：四轴距离 + 流派余弦，用于「相似歌单」 */
-function tasteSimilarity(a: TasteVector, b: TasteVector): number {
-  const axis =
-    1 -
-    Math.sqrt(
-      (a.e - b.e) ** 2 * 0.34 + (a.v - b.v) ** 2 * 0.24 + (a.a - b.a) ** 2 * 0.18 + (a.d - b.d) ** 2 * 0.24
-    )
-  let dot = 0
-  let na = 0
-  let nb = 0
-  for (const g of new Set([...Object.keys(a.genres), ...Object.keys(b.genres)])) {
-    const x = a.genres[g] || 0
-    const y = b.genres[g] || 0
-    dot += x * y
-    na += x * x
-    nb += y * y
-  }
-  const cos = na > 0 && nb > 0 ? dot / Math.sqrt(na * nb) : 0
-  return Math.max(0, axis * 0.55 + cos * 0.45)
 }
 
 export function PlaylistDetail({ lib, cat, id }: Props) {
@@ -130,75 +104,14 @@ export function PlaylistDetail({ lib, cat, id }: Props) {
     return [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || tracks[0].cg
   }, [tracks])
 
-  const plTaste = useMemo(() => playlistTaste(tracks), [tracks])
   const fit = useMemo(() => fitOf(tracks, profile.taste), [tracks, profile.taste])
 
-  /** 基于当前歌单的相似曲目：歌单未收录 */
+  /** 基于当前歌单的相似曲目：歌单未收录；只服务「歌单电台连播」 */
   const similarSongs = useMemo(() => {
     if (!tracks.length) return []
     return playlistRadio(tracks, lib.tracks, 14, ctx, prefsOf(profile.taste)).slice(0, 8)
   }, [tracks, lib.tracks, ctx, profile.taste])
 
-  /** 以歌单首曲为种子的近距离相似，用于「相似曲目」理由 */
-  const seedSimilar = useMemo(() => {
-    const seed = tracks[0]
-    if (!seed) return []
-    return similarToSeed(seed, lib.tracks, 6, ctx)
-  }, [tracks, lib.tracks, ctx])
-
-  const similarPlaylists = useMemo(() => {
-    return [...user.playlists]
-      .filter((p) => p.id !== id && p.tracks.length >= 3)
-      .map((p) => ({ pl: p, sim: tasteSimilarity(plTaste, playlistTaste(p.tracks)) }))
-      .sort((a, b) => b.sim - a.sim)
-      .slice(0, 4)
-      .map((x) => ({
-        ...x,
-        collection: {
-          id: x.pl.id,
-          name: x.pl.name,
-          desc: `${x.pl.tracks.length} 首 · 我的歌单`,
-          reason: `与你当前的歌单口味接近度 ${Math.round(x.sim * 100)}`,
-          source: 'user' as const,
-          kindLabel: '相似歌单',
-          genre: x.pl.tracks[0]?.cg || '',
-          tracks: x.pl.tracks,
-          cover: x.pl.tracks[0]?.art || '',
-        },
-      }))
-  }, [user.playlists, id, plTaste])
-
-  const sameGenreCollections = useMemo(() => {
-    if (!genre) return []
-    return tasteCollections(cat, profile.taste, ctx, 8)
-      .filter((c) => c.genre === genre && c.id !== id)
-      .slice(0, 4)
-  }, [cat, profile.taste, ctx, genre, id])
-
-  const albums = useMemo(() => {
-    const map = new Map<string, Track[]>()
-    for (const t of tracks) {
-      const k = albumKeyOf(t)
-      const arr = map.get(k)
-      if (arr) arr.push(t)
-      else map.set(k, [t])
-    }
-    const out: Album[] = []
-    for (const [key, list] of map) {
-      if (list.length < 2) continue
-      out.push({
-        key,
-        name: list[0].al || list[0].t,
-        artist: list[0].ar,
-        year: Math.max(...list.map((t) => t.y || 0)),
-        art: list[0].art,
-        tracks: list,
-        genre: list[0].cg,
-        pop: list.reduce((s, t) => s + t.pop, 0) / list.length,
-      })
-    }
-    return out.slice(0, 6)
-  }, [tracks])
 
   if (!name && !isGenerating) {
     return (
@@ -386,109 +299,10 @@ export function PlaylistDetail({ lib, cat, id }: Props) {
           <Empty
             icon={<IconNote size={40} />}
             title="歌单还是空的"
-            desc="从下方推荐中添加，或在任意歌曲的更多菜单里选择「添加到歌单」。"
+            desc="在任意歌曲的更多菜单里选择「添加到歌单」，或回到歌单页新建一个。"
           />
         )}
 
-        {tracks.length ? (
-          <div className="discoverblock">
-            <div className="discoverblock__head">
-              <div>
-                <h3 className="discoverblock__title">
-                  <IconSparkle size={17} /> 基于这个歌单，继续发现音乐
-                </h3>
-                <p className="discoverblock__desc">
-                  以歌单整体（{genreLabel(genre)} 为主）为偏好中心，排除已收录的 {tracks.length} 首
-                </p>
-              </div>
-              <button className="btn btn--ghost btn--sm" onClick={() => playAll(similarSongs.map((s) => s.track))}>
-                <IconPlay size={14} /> 连播推荐
-              </button>
-            </div>
-
-            {similarSongs.length ? (
-              <div className="rows">
-                {similarSongs.map((item) => (
-                  <TrackRow
-                    key={item.track.id}
-                    track={item.track}
-                    queue={similarSongs.map((s) => s.track)}
-                    reason={detailedReason(item, profile.taste, ctx)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="emptyline">这个歌单的相邻曲目已经被收录得比较完整了。</div>
-            )}
-
-            {seedSimilar.length ? (
-              <div className="discoverblock__sub">
-                <div className="discoverblock__sublabel">
-                  以「{toSimplified(tracks[0].t)}」为种子的近距离相似
-                </div>
-                <ShelfRow wide>
-                  {seedSimilar.map((s) => (
-                    <div className="simchip" key={s.track.id}>
-                      <img src={artwork(s.track.art, 80)} alt="" />
-                      <div className="simchip__texts">
-                        <div className="simchip__title">{toSimplified(s.track.t)}</div>
-                        <div className="simchip__meta">{toSimplified(s.track.ar)}</div>
-                        <div className="simchip__basis">
-                          {s.basis.slice(0, 1).map((b) => (
-                            <span key={b.label}>{basisText(b)}</span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </ShelfRow>
-              </div>
-            ) : null}
-
-            {similarPlaylists.length >= 2 ? (
-              <>
-                <div className="discoverblock__sub">
-                  <div className="discoverblock__sublabel">口味接近的其他歌单</div>
-                  <ShelfRow wide>
-                    {similarPlaylists.map((x) => (
-                      <RecoPlaylistCard key={x.pl.id} item={x.collection} />
-                    ))}
-                  </ShelfRow>
-                </div>
-                {sameGenreCollections.length ? (
-                  <div className="discoverblock__sub">
-                    <div className="discoverblock__sublabel">同风格的其他推荐歌单</div>
-                    <ShelfRow wide>
-                      {sameGenreCollections.map((c) => (
-                        <RecoPlaylistCard key={c.id} item={c} />
-                      ))}
-                    </ShelfRow>
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <div className="discoverblock__sub">
-                <div className="discoverblock__sublabel">相似歌单与同风格推荐</div>
-                <ShelfRow wide>
-                  {[...similarPlaylists.map((x) => x.collection), ...sameGenreCollections].map((c) => (
-                    <RecoPlaylistCard key={c.id} item={c} />
-                  ))}
-                </ShelfRow>
-              </div>
-            )}
-
-            {albums.length ? (
-              <div className="discoverblock__sub">
-                <div className="discoverblock__sublabel">歌单内涉及的专辑</div>
-                <ShelfRow>
-                  {albums.map((a) => (
-                    <AlbumCard key={a.key} album={a} />
-                  ))}
-                </ShelfRow>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
       </div>
     </div>
   )

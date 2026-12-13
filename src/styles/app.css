@@ -10683,3 +10683,34 @@ img.img--failed {
     gap: 24px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   第五轮改版（v15）：侧栏导航整体居中
+   ---------------------------------------------------------------
+   「发现」「音乐库」两组连同底部入口收进同一个居中列：列宽取内容最大宽度，
+   在侧栏内水平居中。这样图标列、字数与右侧计数仍逐项对齐，
+   只是不再贴着侧栏左缘、把空白全留在右边。
+   ═══════════════════════════════════════════════════════════════ */
+
+.side__col {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+.side__col > .side__bottom {
+  margin-top: auto;
+}
+
+@media (min-width: 1024px) {
+  .sidebar:not(.sidebar--rail) .side__col {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  .sidebar:not(.sidebar--rail) .nav__grouplabel {
+    text-align: center;
+    padding-inline: 0;
+  }
+}

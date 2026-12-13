@@ -371,9 +371,10 @@ await check('收藏页展示已收藏曲目', async () => {
 })
 
 await go('#/recent')
-await check('最近播放页有记录', async () => {
+await check('旧「最近播放」地址回落到首页（页面已删除）', async () => {
+  const hero = await page.$('.hero2__title')
   const rows = await page.$$eval('.row', (n) => n.length)
-  return { ok: rows >= 1, extra: `${rows} 行` }
+  return { ok: !!hero && rows === 0, extra: '首页主视觉' }
 })
 
 await go('#/artists')
@@ -386,10 +387,10 @@ await check('旧「关注歌手」地址回落到首页，关注入口已移除'
 })
 
 await go('#/playlists')
-await check('歌单页包含我的歌单与推荐集合', async () => {
+await check('歌单页只剩我的歌单，推荐集合已移至首页', async () => {
   const mine = await page.$$eval('.minecard', (n) => n.length)
   const reco = await page.$$eval('.plcard', (n) => n.length)
-  return { ok: mine >= 1 && reco >= 1, extra: `我的 ${mine} / 推荐 ${reco}` }
+  return { ok: mine >= 1 && reco === 0, extra: `我的 ${mine} / 推荐 ${reco}` }
 })
 
 await go('#/profile')
@@ -397,7 +398,7 @@ await check('个人中心只留账号与数据，音乐库入口齐全', async (
   const entries = await texts('.entrycard__name')
   const hasLikeRows = await page.$$eval('.row', (n) => n.length)
   return {
-    ok: entries.includes('收藏') && entries.includes('最近播放') && entries.includes('歌单') && hasLikeRows === 0,
+    ok: entries.includes('收藏') && entries.includes('歌单') && !entries.includes('最近播放') && hasLikeRows === 0,
     extra: entries.join(' / '),
   }
 })

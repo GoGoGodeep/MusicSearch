@@ -5,7 +5,6 @@ export type Route =
   | { name: 'radio' }
   | { name: 'persona' }
   | { name: 'liked' }
-  | { name: 'recent' }
   | { name: 'playlists' }
   | { name: 'playlist'; id: string }
   | { name: 'profile' }
@@ -46,8 +45,6 @@ export function parseHash(hash: string = window.location.hash): Route {
       return { name: 'profile' }
     case 'liked':
       return { name: 'liked' }
-    case 'recent':
-      return { name: 'recent' }
     case 'settings':
       return { name: 'settings' }
     case 'persona':
@@ -70,7 +67,6 @@ export const href = {
   playlist: (id: string) => `#/playlist/${encodeURIComponent(id)}`,
   profile: '#/profile',
   liked: '#/liked',
-  recent: '#/recent',
   settings: '#/settings',
   persona: '#/persona',
   search: (q: string) => `#/search?q=${encodeURIComponent(q)}`,

@@ -2,7 +2,7 @@
  * 应用外壳
  * ---------------------------------------------------------------
  * 侧栏：发现（首页推荐 / 智能电台 / 听感画像）
- *       音乐库（收藏 / 最近播放 / 歌单）
+ *       音乐库（收藏 / 歌单）
  *       底部（平台连接 / 个人中心 / 设置）
  * 桌面侧栏可折叠为图标栏；顶栏 64px，保留前进后退、全局搜索、主题与头像。
  */
@@ -36,7 +36,6 @@ import {
   IconSparkle,
   IconApple,
   IconRadio,
-  IconClock,
   IconPanelLeft,
 } from './Icons'
 
@@ -69,7 +68,6 @@ export function Sidebar({ route }: { route: Route }) {
       label: '音乐库',
       items: [
         { id: 'liked', label: '收藏', icon: IconHeart, to: href.liked, count: profile.liked.length },
-        { id: 'recent', label: '最近播放', icon: IconClock, to: href.recent },
         { id: 'playlists', label: '歌单', icon: IconLibrary, to: href.playlists, count: user.playlists.length },
       ],
     },
@@ -102,68 +100,71 @@ export function Sidebar({ route }: { route: Route }) {
         </button>
       </div>
 
-      <nav className="nav">
-        {groups.map((g) => (
-          <div className="nav__group" key={g.label}>
-            {!rail ? <div className="nav__grouplabel">{g.label}</div> : <div className="nav__groupsep" />}
-            {g.items.map((n) => {
-              const Icon = n.icon
-              return (
-                <button
-                  key={n.id}
-                  className={`nav__item${active === n.id ? ' nav__item--on' : ''}`}
-                  onClick={() => navigate(n.to)}
-                  title={rail ? n.label : undefined}
-                  aria-current={active === n.id ? 'page' : undefined}
-                >
-                  <Icon size={23} />
-                  {!rail ? <span className="nav__label">{n.label}</span> : null}
-                  {!rail && n.count ? <span className="nav__count">{n.count}</span> : null}
-                </button>
-              )
-            })}
-          </div>
-        ))}
-      </nav>
+      {/* 导航与底部入口放在同一列里，桌面端整列水平居中（见 app.css v15 段） */}
+      <div className="side__col">
+        <nav className="nav">
+          {groups.map((g) => (
+            <div className="nav__group" key={g.label}>
+              {!rail ? <div className="nav__grouplabel">{g.label}</div> : <div className="nav__groupsep" />}
+              {g.items.map((n) => {
+                const Icon = n.icon
+                return (
+                  <button
+                    key={n.id}
+                    className={`nav__item${active === n.id ? ' nav__item--on' : ''}`}
+                    onClick={() => navigate(n.to)}
+                    title={rail ? n.label : undefined}
+                    aria-current={active === n.id ? 'page' : undefined}
+                  >
+                    <Icon size={23} />
+                    {!rail ? <span className="nav__label">{n.label}</span> : null}
+                    {!rail && n.count ? <span className="nav__count">{n.count}</span> : null}
+                  </button>
+                )
+              })}
+            </div>
+          ))}
+        </nav>
 
-      <div className="side__bottom">
-        <button
-          className={`nav__item nav__item--plain${user.amLink ? ' nav__item--linked' : ''}`}
-          onClick={() => uiStore.openModal({ type: 'appleMusic' })}
-          title={rail ? '平台连接' : undefined}
-        >
-          <IconApple size={21} />
-          {!rail ? (
-            <>
-              <span className="nav__label">平台连接</span>
-              <span className={`side__status${user.amLink ? ' side__status--on' : ''}`}>
-                {user.amLink ? '已连接' : '未连接'}
+        <div className="side__bottom">
+          <button
+            className={`nav__item nav__item--plain${user.amLink ? ' nav__item--linked' : ''}`}
+            onClick={() => uiStore.openModal({ type: 'appleMusic' })}
+            title={rail ? '平台连接' : undefined}
+          >
+            <IconApple size={21} />
+            {!rail ? (
+              <>
+                <span className="nav__label">平台连接</span>
+                <span className={`side__status${user.amLink ? ' side__status--on' : ''}`}>
+                  {user.amLink ? '已连接' : '未连接'}
+                </span>
+              </>
+            ) : null}
+          </button>
+          <button
+            className={`usercard${active === 'profile' ? ' usercard--on' : ''}`}
+            onClick={() => navigate(href.profile)}
+            aria-label="个人中心"
+            title={rail ? '个人中心' : undefined}
+          >
+            <UserAvatar size={32} />
+            {!rail ? (
+              <span className="usercard__texts">
+                <span className="usercard__name">{toSimplified(user.settings.displayName)}</span>
+                <span className="usercard__sub">个人中心</span>
               </span>
-            </>
-          ) : null}
-        </button>
-        <button
-          className={`usercard${active === 'profile' ? ' usercard--on' : ''}`}
-          onClick={() => navigate(href.profile)}
-          aria-label="个人中心"
-          title={rail ? '个人中心' : undefined}
-        >
-          <UserAvatar size={32} />
-          {!rail ? (
-            <span className="usercard__texts">
-              <span className="usercard__name">{toSimplified(user.settings.displayName)}</span>
-              <span className="usercard__sub">个人中心</span>
-            </span>
-          ) : null}
-        </button>
-        <button
-          className={`nav__item${active === 'settings' ? ' nav__item--on' : ''}`}
-          onClick={() => navigate(href.settings)}
-          title={rail ? '设置' : undefined}
-        >
-          <IconSettings size={21} />
-          {!rail ? <span className="nav__label">设置</span> : null}
-        </button>
+            ) : null}
+          </button>
+          <button
+            className={`nav__item${active === 'settings' ? ' nav__item--on' : ''}`}
+            onClick={() => navigate(href.settings)}
+            title={rail ? '设置' : undefined}
+          >
+            <IconSettings size={21} />
+            {!rail ? <span className="nav__label">设置</span> : null}
+          </button>
+        </div>
       </div>
     </aside>
   )
@@ -287,7 +288,7 @@ export function MobileTabBar({ route }: { route: Route }) {
     { id: 'playlists', label: '歌单', icon: IconLibrary, to: href.playlists },
     { id: 'profile', label: '我的', icon: IconUser, to: href.profile },
   ]
-  const MINE = new Set(['profile', 'liked', 'recent', 'playlists', 'playlist', 'settings', 'persona', 'prefs'])
+  const MINE = new Set(['profile', 'liked', 'playlists', 'playlist', 'settings', 'persona', 'prefs'])
   const activeId = MINE.has(active) ? 'profile' : active === 'search' || active === 'ai' ? '' : active
 
   return (
